@@ -101,7 +101,7 @@ const Footer = () => {
         {/* Copyright */}
         <div className="mt-10 border-t border-[#EADFD3] pt-6">
           <p className="text-center text-sm text-[#7A6A62]">
-            © {new Date().getFullYear()} WedPlan. All rights reserved.
+            © 2026 WedPlan. All rights reserved.
           </p>
         </div>
       </div>

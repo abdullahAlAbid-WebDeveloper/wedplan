@@ -1,8 +1,19 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
-import { Menu } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { ChevronDown, Menu } from "lucide-react";
 
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   Sheet,
   SheetClose,
@@ -11,7 +22,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { cn } from "@/lib/utils";
+import { authClient } from "@/lib/auth-client";
 
 const navLinks = [
   { label: "Home", href: "/" },
@@ -19,55 +30,92 @@ const navLinks = [
 ];
 
 const Navber = () => {
+  const router = useRouter();
+  const { data: session, isPending } = authClient.useSession();
+  const user = session?.user;
+
+  const initials = user?.name
+    ? user.name
+        .split(" ")
+        .map((part) => part[0])
+        .join("")
+        .slice(0, 2)
+        .toUpperCase()
+    : "U";
+
+  async function handleLogout() {
+    await authClient.signOut();
+    router.push("/");
+    router.refresh();
+  }
+
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-[#EADFD3] bg-[#FFFBF7]/95 backdrop-blur">
-      <div className="mx-auto flex h-20 w-full max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+    <header className="sticky top-0 z-50 w-full border-b bg-white">
+      <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         {/* Logo */}
-        <Link href="/" className="flex shrink-0 items-center">
+        <Link href="/">
           <Image
             src="/wedplan.png"
             alt="WedPlan"
-            width={180}
-            height={50}
-            className="h-11 w-auto object-contain sm:h-12"
+            width={160}
+            height={44}
+            className="h-10 w-auto object-contain"
             priority
           />
         </Link>
 
-        {/* Desktop navigation */}
-        <nav className="hidden items-center gap-9 md:flex">
+        {/* Desktop links */}
+        <nav className="hidden items-center gap-6 md:flex">
           {navLinks.map((link) => (
             <Link
               key={link.href}
               href={link.href}
-              className="group relative text-sm font-medium text-[#5C4F49] transition-colors hover:text-[#8B2E3F]"
+              className="text-sm font-medium text-muted-foreground hover:text-foreground"
             >
               {link.label}
-              <span className="absolute -bottom-1 left-0 h-px w-0 bg-[#8B2E3F] transition-all duration-300 group-hover:w-full" />
             </Link>
           ))}
         </nav>
 
-        {/* Desktop auth buttons */}
-        <div className="hidden items-center gap-3 md:flex">
-          <Link
-            href="/sign-in"
-            className={cn(
-              buttonVariants({ variant: "ghost" }),
-              "h-10 px-4 text-sm text-[#5C4F49] hover:bg-[#F6EDE6] hover:text-[#8B2E3F]"
-            )}
-          >
-            Sign In
-          </Link>
-          <Link
-            href="/sign-up"
-            className={cn(
-              buttonVariants(),
-              "h-10 rounded-full bg-[#8B2E3F] px-6 text-sm text-white shadow-sm hover:bg-[#742535]"
-            )}
-          >
-            Sign Up
-          </Link>
+        {/* Desktop auth */}
+        <div className="hidden items-center gap-2 md:flex">
+          {isPending ? null : user ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={
+                  <Button variant="ghost" className="h-10 gap-2">
+                    <Avatar size="sm">
+                      {user.image && (
+                        <AvatarImage src={user.image} alt={user.name} />
+                      )}
+                      <AvatarFallback>{initials}</AvatarFallback>
+                    </Avatar>
+                    <span className="text-sm font-medium">{user.name}</span>
+                    <ChevronDown className="size-4" />
+                  </Button>
+                }
+              />
+              <DropdownMenuContent align="end" className="w-56">
+                <DropdownMenuItem render={<Link href="/dashboard" />}>
+                  Dashboard
+                </DropdownMenuItem>
+                <DropdownMenuItem render={<Link href="/profile" />}>
+                  Profile Settings
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem variant="destructive" onClick={handleLogout}>
+                  Logout
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : (
+            <>
+              <Link href="/sign-in" className="px-3 text-sm font-medium">
+                Sign In
+              </Link>
+              <Button render={<Link href="/sign-up" />}>Sign Up</Button>
+            </>
+          )}
         </div>
 
         {/* Mobile menu */}
@@ -75,38 +123,30 @@ const Navber = () => {
           <Sheet>
             <SheetTrigger
               render={
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label="Open menu"
-                  className="text-[#5C4F49] hover:bg-[#F6EDE6] hover:text-[#8B2E3F]"
-                >
+                <Button variant="ghost" size="icon" aria-label="Open menu">
                   <Menu />
                 </Button>
               }
             />
-            <SheetContent side="right" className="w-72 bg-[#FFFBF7]">
+            <SheetContent side="right">
               <SheetHeader>
                 <SheetTitle>
                   <Image
                     src="/wedplan.png"
                     alt="WedPlan"
-                    width={150}
-                    height={42}
-                    className="h-10 w-auto object-contain"
+                    width={140}
+                    height={38}
+                    className="h-9 w-auto object-contain"
                   />
                 </SheetTitle>
               </SheetHeader>
 
-              <nav className="flex flex-col gap-1 px-4">
+              <nav className="flex flex-col px-4">
                 {navLinks.map((link) => (
                   <SheetClose
                     key={link.href}
                     render={
-                      <Link
-                        href={link.href}
-                        className="rounded-md px-3 py-2 text-sm font-medium text-[#5C4F49] hover:bg-[#F6EDE6] hover:text-[#8B2E3F]"
-                      />
+                      <Link href={link.href} className="py-2 text-sm font-medium" />
                     }
                   >
                     {link.label}
@@ -114,33 +154,45 @@ const Navber = () => {
                 ))}
               </nav>
 
-              <div className="mt-auto flex flex-col gap-2 border-t border-[#EADFD3] p-4">
-                <SheetClose
-                  render={
-                    <Link
-                      href="/sign-in"
-                      className={cn(
-                        buttonVariants({ variant: "outline" }),
-                        "h-10 border-[#EADFD3] text-[#5C4F49] hover:bg-[#F6EDE6]"
-                      )}
-                    />
-                  }
-                >
-                  Sign In
-                </SheetClose>
-                <SheetClose
-                  render={
-                    <Link
-                      href="/sign-up"
-                      className={cn(
-                        buttonVariants(),
-                        "h-10 rounded-full bg-[#8B2E3F] text-white hover:bg-[#742535]"
-                      )}
-                    />
-                  }
-                >
-                  Sign Up
-                </SheetClose>
+              <div className="mt-auto space-y-2 border-t p-4">
+                {user ? (
+                  <>
+                    <p className="text-sm font-medium">{user.name}</p>
+                    <SheetClose
+                      render={<Link href="/dashboard" className="text-sm" />}
+                    >
+                      Dashboard
+                    </SheetClose>
+                    <SheetClose
+                      render={<Link href="/profile" className="text-sm" />}
+                    >
+                      Profile Settings
+                    </SheetClose>
+                    <Button
+                      variant="destructive"
+                      className="w-full"
+                      onClick={handleLogout}
+                    >
+                      Logout
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    <SheetClose
+                      render={
+                        <Link
+                          href="/sign-in"
+                          className="block py-2 text-sm font-medium"
+                        />
+                      }
+                    >
+                      Sign In
+                    </SheetClose>
+                    <Button render={<Link href="/sign-up" />} className="w-full">
+                      Sign Up
+                    </Button>
+                  </>
+                )}
               </div>
             </SheetContent>
           </Sheet>
