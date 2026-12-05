@@ -26,22 +26,29 @@ const SignInForm = () => {
     event.preventDefault();
 
     const formData = new FormData(event.currentTarget);
-    const data = {
-      email: formData.get("email"),
-      password: formData.get("password"),
-    };
-    await signIn.email({
-      email: "john.doe@example.com", // required, The email address of the user.
-      password: "password1234", // required, The password of the user. It should be at least 8 characters long and max 128 by default.
-      rememberMe: true, // If false, the user will be signed out when the browser is closed. (optional) (default: true)
-      callbackURL: "https://example.com/callback", // An optional URL to redirect to after the user signs in. (optional)
+    const email = String(formData.get("email") ?? "");
+    const password = String(formData.get("password") ?? "");
+
+    const { error } = await signIn.email({
+      email,
+      password,
+      rememberMe: true,
     });
+
+    if (error) {
+      toast.add({
+        title: "Sign in failed",
+        description: error.message ?? "Please check your email and password.",
+        type: "error",
+      });
+      return;
+    }
+
     toast.add({
-      title: `Hello ${data.email} you loged in successfully`,
+      title: `Hello ${email}, you logged in successfully`,
     });
     router.push("/");
-    // Better Auth sign-in will be connected here later.
-    console.log("Sign In submit:", data);
+    router.refresh();
   }
 
   return (

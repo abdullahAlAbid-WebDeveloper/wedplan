@@ -35,6 +35,15 @@ import { signUp } from "@/lib/auth-client";
 import { toast } from "../ui/toast";
 import { useRouter } from "next/navigation";
 
+function readImageAsDataUrl(file: File) {
+  return new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(file);
+  });
+}
+
 const SignUpForm = () => {
   const [role, setRole] = useState("customer");
   const router=useRouter()
@@ -45,25 +54,48 @@ const SignUpForm = () => {
     const formData = new FormData(event.currentTarget);
     const image = formData.get("image") as File | null;
 
-    const data = {
-      name: String(formData.get("name") ?? ""),
-      email: String(formData.get("email") ?? ""),
-      password: String(formData.get("password") ?? ""),
-      role,
-      image: image && image.size > 0 ? image.name : undefined,
-    };
+    const name = String(formData.get("name") ?? "");
+    const email = String(formData.get("email") ?? "");
+    const password = String(formData.get("password") ?? "");
 
-    await signUp.email({
-      name: data.name,
-      email: data.email,
-      password: data.password,
-      image: data.image,
-      callbackURL:'/'
+    let imageUrl: string | undefined;
+
+    if (image && image.size > 0) {
+      if (image.size > 2 * 1024 * 1024) {
+        toast.add({
+          title: "Image is too large",
+          description: "Please choose an image smaller than 2MB.",
+          type: "error",
+        });
+        return;
+      }
+
+      imageUrl = await readImageAsDataUrl(image);
+    }
+
+    const { error } = await signUp.email({
+      name,
+      email,
+      password,
+      role,
+      image: imageUrl,
+      callbackURL: "/",
     });
+
+    if (error) {
+      toast.add({
+        title: "Sign up failed",
+        description: error.message ?? "Please try again.",
+        type: "error",
+      });
+      return;
+    }
+
     toast.add({
-      title:`Hello ${data.name} your account created successfully`
-    })
-    router.push('/')
+      title: `Hello ${name}, your account created successfully`,
+    });
+    router.push("/");
+    router.refresh();
   }
 
   return (

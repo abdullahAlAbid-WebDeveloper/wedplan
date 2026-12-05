@@ -3,9 +3,10 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronDown, Menu } from "lucide-react";
+import { ChevronDown, LayoutGrid, LogOut, Menu, Settings } from "lucide-react";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -29,29 +30,51 @@ const navLinks = [
   { label: "Browse Services", href: "/services" },
 ];
 
+// Every role has its own dashboard page.
+function getDashboardLink(role?: string) {
+  if (role === "vendor") {
+    return "/dashboard/vendor";
+  }
+
+  if (role === "admin") {
+    return "/dashboard/admin";
+  }
+
+  return "/dashboard/customer";
+}
+
+// "John Doe" -> "JD"
+function getInitials(name?: string) {
+  if (!name) {
+    return "U";
+  }
+
+  return name
+    .split(" ")
+    .map((word) => word[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+}
+
 const Navber = () => {
   const router = useRouter();
   const { data: session, isPending } = authClient.useSession();
-  const user = session?.user;
 
-  const initials = user?.name
-    ? user.name
-        .split(" ")
-        .map((part) => part[0])
-        .join("")
-        .slice(0, 2)
-        .toUpperCase()
-    : "U";
+  const user = session?.user;
+  const role = user?.role ?? "customer";
+  const dashboardLink = getDashboardLink(role);
+  const initials = getInitials(user?.name);
 
   async function handleLogout() {
     await authClient.signOut();
-    router.push("/");
+    router.push("/sign-in");
     router.refresh();
   }
 
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-white">
-      <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4">
         {/* Logo */}
         <Link href="/">
           <Image
@@ -83,27 +106,48 @@ const Navber = () => {
             <DropdownMenu>
               <DropdownMenuTrigger
                 render={
-                  <Button variant="ghost" className="h-10 gap-2">
-                    <Avatar size="sm">
+                  <Button variant="ghost" className="gap-2">
+                    <Avatar>
                       {user.image && (
                         <AvatarImage src={user.image} alt={user.name} />
                       )}
                       <AvatarFallback>{initials}</AvatarFallback>
                     </Avatar>
-                    <span className="text-sm font-medium">{user.name}</span>
+                    <span className="max-w-32 truncate text-sm">
+                      {user.name}
+                    </span>
                     <ChevronDown className="size-4" />
                   </Button>
                 }
               />
-              <DropdownMenuContent align="end" className="w-56">
-                <DropdownMenuItem render={<Link href="/dashboard" />}>
+
+              <DropdownMenuContent align="end" className="w-60">
+                <div className="space-y-1 p-2">
+                  <p className="truncate text-sm font-semibold">{user.name}</p>
+                  <p className="truncate text-xs text-muted-foreground">
+                    {user.email}
+                  </p>
+                  <Badge variant="secondary" className="capitalize">
+                    {role}
+                  </Badge>
+                </div>
+
+                <DropdownMenuSeparator />
+
+                <DropdownMenuItem render={<Link href={dashboardLink} />}>
+                  <LayoutGrid />
                   Dashboard
                 </DropdownMenuItem>
+
                 <DropdownMenuItem render={<Link href="/profile" />}>
+                  <Settings />
                   Profile Settings
                 </DropdownMenuItem>
+
                 <DropdownMenuSeparator />
+
                 <DropdownMenuItem variant="destructive" onClick={handleLogout}>
+                  <LogOut />
                   Logout
                 </DropdownMenuItem>
               </DropdownMenuContent>
@@ -128,6 +172,7 @@ const Navber = () => {
                 </Button>
               }
             />
+
             <SheetContent side="right">
               <SheetHeader>
                 <SheetTitle>
@@ -146,7 +191,10 @@ const Navber = () => {
                   <SheetClose
                     key={link.href}
                     render={
-                      <Link href={link.href} className="py-2 text-sm font-medium" />
+                      <Link
+                        href={link.href}
+                        className="py-2 text-sm font-medium"
+                      />
                     }
                   >
                     {link.label}
@@ -157,17 +205,27 @@ const Navber = () => {
               <div className="mt-auto space-y-2 border-t p-4">
                 {user ? (
                   <>
-                    <p className="text-sm font-medium">{user.name}</p>
+                    <p className="text-sm font-semibold">{user.name}</p>
+                    <Badge variant="secondary" className="capitalize">
+                      {role}
+                    </Badge>
+
                     <SheetClose
-                      render={<Link href="/dashboard" className="text-sm" />}
+                      render={
+                        <Link href={dashboardLink} className="block text-sm" />
+                      }
                     >
                       Dashboard
                     </SheetClose>
+
                     <SheetClose
-                      render={<Link href="/profile" className="text-sm" />}
+                      render={
+                        <Link href="/profile" className="block text-sm" />
+                      }
                     >
                       Profile Settings
                     </SheetClose>
+
                     <Button
                       variant="destructive"
                       className="w-full"
@@ -188,7 +246,11 @@ const Navber = () => {
                     >
                       Sign In
                     </SheetClose>
-                    <Button render={<Link href="/sign-up" />} className="w-full">
+
+                    <Button
+                      render={<Link href="/sign-up" />}
+                      className="w-full"
+                    >
                       Sign Up
                     </Button>
                   </>

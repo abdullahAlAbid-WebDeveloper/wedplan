@@ -16,10 +16,11 @@ export const auth = betterAuth({
    user: {
        additionalFields: {
           role: {
-              type: ["admin","customer","vendor"],
-              input: false,
-              defaultValue:["customer","vendor"]
-            } 
+              type: "string",
+              input: true,
+              defaultValue: "customer"
+            },
+          
         }
     },
 
