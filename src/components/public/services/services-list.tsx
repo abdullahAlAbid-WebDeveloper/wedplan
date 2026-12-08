@@ -2,10 +2,21 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Loader2, PlusCircle, Sparkles, Store } from "lucide-react";
+import {
+  Loader2,
+  PlusCircle,
+  Search,
+  Sparkles,
+  Store,
+} from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  NativeSelect,
+  NativeSelectOption,
+} from "@/components/ui/native-select";
 import { toast } from "@/components/ui/toast";
 import ServiceCard from "@/components/public/services/service-card";
 import { TService } from "@/types";
@@ -16,6 +27,16 @@ const API_URL =
 const ServicesList = () => {
   const [services, setServices] = useState<TService[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+
+  // These states keep the search/filter values ready for filtering.
+  const [searchText, setSearchText] = useState("");
+  const [category, setCategory] = useState("");
+  const [location, setLocation] = useState("");
+  const [sortBy, setSortBy] = useState("");
+
+  // Add filtering and sorting logic here when you are ready.
+  // The states to use are: searchText, category, location and sortBy.
+  const visibleServices = services;
 
   useEffect(() => {
     async function loadServices() {
@@ -77,6 +98,78 @@ const ServicesList = () => {
 
       {/* Services grid */}
       <section className="mx-auto max-w-7xl px-4 py-12">
+        {/* Search and filter design */}
+        <div className="mb-6 rounded-xl border border-[#EADFD3] bg-white p-4">
+          <div className="grid gap-3 md:grid-cols-4">
+            <div className="relative md:col-span-2">
+              <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-[#7A6A62]" />
+              <Input
+                value={searchText}
+                onChange={(event) => setSearchText(event.target.value)}
+                placeholder="Search services by name..."
+                className="h-9 border-[#EADFD3] pl-9"
+              />
+            </div>
+
+            <NativeSelect
+              value={category}
+              onChange={(event) => setCategory(event.target.value)}
+              className="w-full"
+            >
+              <NativeSelectOption value="">All Categories</NativeSelectOption>
+              <NativeSelectOption value="Photography">
+                Photography & Videography
+              </NativeSelectOption>
+              <NativeSelectOption value="Venue">
+                Wedding Venues
+              </NativeSelectOption>
+              <NativeSelectOption value="Decoration">
+                Decoration & Florist
+              </NativeSelectOption>
+              <NativeSelectOption value="Catering">
+                Catering Services
+              </NativeSelectOption>
+              <NativeSelectOption value="Makeup">
+                Makeup & Styling
+              </NativeSelectOption>
+              <NativeSelectOption value="Music">
+                Wedding Music
+              </NativeSelectOption>
+              <NativeSelectOption value="Other">
+                Other Services
+              </NativeSelectOption>
+            </NativeSelect>
+
+            <Input
+              value={location}
+              onChange={(event) => setLocation(event.target.value)}
+              placeholder="Location"
+              className="h-9 border-[#EADFD3]"
+            />
+          </div>
+
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm text-[#7A6A62]">
+              Use search, category, location and price sorting to find a
+              service.
+            </p>
+
+            <NativeSelect
+              value={sortBy}
+              onChange={(event) => setSortBy(event.target.value)}
+              className="w-full sm:w-52"
+            >
+              <NativeSelectOption value="">Sort by Price</NativeSelectOption>
+              <NativeSelectOption value="low">
+                Price: Low to High
+              </NativeSelectOption>
+              <NativeSelectOption value="high">
+                Price: High to Low
+              </NativeSelectOption>
+            </NativeSelect>
+          </div>
+        </div>
+
         <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
           <div>
             <h2 className="text-2xl font-semibold text-[#3F3330]">
@@ -87,9 +180,9 @@ const ServicesList = () => {
             </p>
           </div>
 
-          {!isLoading && services.length > 0 && (
+          {!isLoading && visibleServices.length > 0 && (
             <p className="text-sm text-[#7A6A62]">
-              {services.length} services found
+              {visibleServices.length} services found
             </p>
           )}
         </div>
@@ -99,7 +192,7 @@ const ServicesList = () => {
             <Loader2 className="size-5 animate-spin" />
             Loading services...
           </div>
-        ) : services.length === 0 ? (
+        ) : visibleServices.length === 0 ? (
           <div className="flex flex-col items-center gap-3 rounded-xl border border-[#EADFD3] bg-white py-20 text-center">
             <div className="flex size-12 items-center justify-center rounded-full bg-[#F6EDE6]">
               <Store className="size-5 text-[#8B2E3F]" />
@@ -120,7 +213,7 @@ const ServicesList = () => {
           </div>
         ) : (
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {services.map((service) => (
+            {visibleServices.map((service) => (
               <ServiceCard key={service._id} service={service} />
             ))}
           </div>

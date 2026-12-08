@@ -19,6 +19,22 @@ export type TDashboardSidebarProps = {
   };
 };
 
+export type TBooking = {
+  _id: string;
+  serviceId: string;
+  serviceName: string;
+  serviceImage?: string;
+  vendorId: string;
+  vendorName?: string;
+  customerEmail: string;
+  customerName?: string;
+  eventDate: string;
+  eventLocation: string;
+  message?: string;
+  status: string;
+  createdAt: string;
+};
+
 export type TService = {
   _id: string;
   title: string;

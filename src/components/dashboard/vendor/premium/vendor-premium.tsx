@@ -1,10 +1,12 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import {
-  BarChart3,
   BadgeCheck,
   Check,
   CreditCard,
   Crown,
-  Headphones,
+  Loader2,
   Rocket,
   ShieldCheck,
   Sparkles,
@@ -21,17 +23,14 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
+import { toast } from "@/components/ui/toast";
+import { apiRequest } from "@/lib/api";
 
 const benefits = [
   {
     icon: Rocket,
-    title: "Featured Listing",
-    description: "Your services appear at the top of the customer's search.",
-  },
-  {
-    icon: BarChart3,
-    title: "More Visibility",
-    description: "Get more views and booking requests from real couples.",
+    title: "Unlimited Services",
+    description: "Free vendors can publish 3 active services. Premium has no limit.",
   },
   {
     icon: BadgeCheck,
@@ -39,42 +38,70 @@ const benefits = [
     description: "A trusted badge on your profile and service cards.",
   },
   {
-    icon: Headphones,
-    title: "Priority Support",
-    description: "Our team replies to you before anyone else.",
+    icon: Crown,
+    title: "More Visibility",
+    description: "Get more views and booking requests from real couples.",
   },
 ];
 
-const plans = [
-  {
-    name: "Monthly",
-    price: "$19",
-    period: "per month",
-    description: "Perfect for trying out premium features.",
-    features: [
-      "Featured service listing",
-      "Premium vendor badge",
-      "Unlimited bookings",
-      "Priority support",
-    ],
-    highlighted: false,
-  },
-  {
-    name: "Yearly",
-    price: "$190",
-    period: "per year",
-    description: "Save 2 months compared to the monthly plan.",
-    features: [
-      "Everything in Monthly",
-      "Top placement on the home page",
-      "Advanced profile analytics",
-      "Priority support",
-    ],
-    highlighted: true,
-  },
+const features = [
+  "Unlimited active services",
+  "Premium vendor badge",
+  "More booking requests",
+  "Priority support",
 ];
 
 const VendorPremium = () => {
+  // True while we send the vendor to Stripe.
+  const [isRedirecting, setIsRedirecting] = useState(false);
+
+  // The vendor's real plan, loaded from the server.
+  const [planName, setPlanName] = useState("Free Plan");
+  const [expiresAt, setExpiresAt] = useState("");
+
+  // Load the current plan when the page opens.
+  useEffect(() => {
+    async function loadPlan() {
+      const result = await apiRequest("/users/me");
+
+      if (result.ok && result.data?.subscriptionPlan === "premium") {
+        setPlanName("Premium Plan");
+
+        if (result.data?.subscriptionExpiresAt) {
+          const date = new Date(result.data.subscriptionExpiresAt);
+          setExpiresAt(date.toLocaleDateString());
+        }
+      }
+    }
+
+    loadPlan();
+  }, []);
+
+  // Ask the backend for a Stripe Checkout link, then go there.
+  async function handleUpgrade() {
+    setIsRedirecting(true);
+
+    const result = await apiRequest("/payments/vendor/create-checkout-session", {
+      method: "POST",
+    });
+
+    const url = result.data?.url;
+
+    if (!url) {
+      toast.add({
+        title: "Could not start payment",
+        description: result.data?.message || "Please try again.",
+        type: "error",
+      });
+      setIsRedirecting(false);
+      return;
+    }
+
+    window.location.assign(url);
+  }
+
+  const isPremium = planName === "Premium Plan";
+
   return (
     <div className="mx-auto w-full max-w-6xl space-y-8">
       {/* Page heading */}
@@ -87,8 +114,7 @@ const VendorPremium = () => {
           Grow your wedding business
         </h1>
         <p className="max-w-2xl text-[#7A6A62]">
-          Upgrade to premium and put your services in front of more couples
-          planning their big day.
+          Upgrade to premium and publish unlimited services for more couples.
         </p>
       </div>
 
@@ -99,7 +125,7 @@ const VendorPremium = () => {
             <div className="space-y-1">
               <CardDescription>Your current plan</CardDescription>
               <CardTitle className="flex items-center gap-2 text-2xl text-[#3F3330]">
-                Free Plan
+                {planName}
                 <Badge variant="secondary">Active</Badge>
               </CardTitle>
             </div>
@@ -107,8 +133,9 @@ const VendorPremium = () => {
           </div>
         </CardHeader>
         <CardContent className="text-sm text-[#7A6A62]">
-          You can add services and receive bookings. Upgrade to premium to get
-          featured and reach more customers.
+          {isPremium
+            ? `You can publish unlimited services. Your premium plan is valid until ${expiresAt || "the end of the billing period"}.`
+            : "Free vendors can publish up to 3 active services. Upgrade to premium for unlimited services and a premium badge."}
         </CardContent>
       </Card>
 
@@ -118,7 +145,7 @@ const VendorPremium = () => {
           What you get with Premium
         </h2>
 
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {benefits.map((benefit) => {
             const Icon = benefit.icon;
 
@@ -139,73 +166,61 @@ const VendorPremium = () => {
         </div>
       </section>
 
-      {/* Pricing */}
+      {/* Price */}
       <section className="space-y-4">
         <h2 className="text-xl font-semibold text-[#3F3330]">
-          Choose your plan
+          Premium plan
         </h2>
 
-        <div className="grid gap-6 md:grid-cols-2">
-          {plans.map((plan) => (
-            <Card
-              key={plan.name}
-              className={
-                plan.highlighted
-                  ? "border-[#8B2E3F] shadow-md"
-                  : "border-[#EADFD3]"
-              }
-            >
-              <CardHeader>
-                <div className="flex items-center justify-between">
-                  <CardTitle className="text-[#3F3330]">{plan.name}</CardTitle>
-                  {plan.highlighted && (
-                    <Badge className="bg-[#8B2E3F] text-white">
-                      Best Value
-                    </Badge>
-                  )}
-                </div>
-                <CardDescription>{plan.description}</CardDescription>
-                <div className="flex items-end gap-2 pt-2">
-                  <span className="text-4xl font-bold text-[#3F3330]">
-                    {plan.price}
-                  </span>
-                  <span className="pb-1 text-sm text-[#7A6A62]">
-                    {plan.period}
-                  </span>
-                </div>
-              </CardHeader>
+        <Card className="mx-auto max-w-md border-[#8B2E3F] shadow-md">
+          <CardHeader>
+            <div className="flex items-center justify-between">
+              <CardTitle className="text-[#3F3330]">Premium</CardTitle>
+              <Badge className="bg-[#8B2E3F] text-white">Best Value</Badge>
+            </div>
+            <CardDescription>
+              One payment, premium for one full year.
+            </CardDescription>
+            <div className="flex items-end gap-2 pt-2">
+              <span className="text-4xl font-bold text-[#3F3330]">$19</span>
+              <span className="pb-1 text-sm text-[#7A6A62]">per year</span>
+            </div>
+          </CardHeader>
 
-              <CardContent>
-                <Separator className="mb-4 bg-[#EADFD3]" />
-                <ul className="space-y-3">
-                  {plan.features.map((feature) => (
-                    <li
-                      key={feature}
-                      className="flex items-start gap-2 text-sm text-[#5C4F49]"
-                    >
-                      <Check className="mt-0.5 size-4 shrink-0 text-[#8B2E3F]" />
-                      {feature}
-                    </li>
-                  ))}
-                </ul>
-              </CardContent>
-
-              <CardFooter>
-                <Button
-                  className={
-                    plan.highlighted
-                      ? "h-10 w-full rounded-full bg-[#8B2E3F] text-white hover:bg-[#742535]"
-                      : "h-10 w-full rounded-full"
-                  }
-                  variant={plan.highlighted ? "default" : "outline"}
+          <CardContent>
+            <Separator className="mb-4 bg-[#EADFD3]" />
+            <ul className="space-y-3">
+              {features.map((feature) => (
+                <li
+                  key={feature}
+                  className="flex items-start gap-2 text-sm text-[#5C4F49]"
                 >
-                  <CreditCard className="size-4" />
-                  Choose {plan.name}
-                </Button>
-              </CardFooter>
-            </Card>
-          ))}
-        </div>
+                  <Check className="mt-0.5 size-4 shrink-0 text-[#8B2E3F]" />
+                  {feature}
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+
+          <CardFooter>
+            <Button
+              className="h-10 w-full rounded-full bg-[#8B2E3F] text-white hover:bg-[#742535]"
+              onClick={handleUpgrade}
+              disabled={isRedirecting || isPremium}
+            >
+              {isRedirecting ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                <CreditCard className="size-4" />
+              )}
+              {isPremium
+                ? "Already Premium"
+                : isRedirecting
+                  ? "Redirecting to Stripe..."
+                  : "Upgrade to Premium"}
+            </Button>
+          </CardFooter>
+        </Card>
       </section>
 
       {/* Payment note */}

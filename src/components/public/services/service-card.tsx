@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, MapPin, Store } from "lucide-react";
+import { ArrowRight, MapPin, Store, UserRound } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -47,6 +47,11 @@ const ServiceCard = ({ service }: ServiceCardProps) => {
         <div className="flex items-center gap-2 text-sm text-[#5C4F49]">
           <MapPin className="size-4 text-[#8B2E3F]" />
           {service.location}
+        </div>
+
+        <div className="flex items-center gap-2 text-sm text-[#5C4F49]">
+          <UserRound className="size-4 text-[#8B2E3F]" />
+          {service.vendorName || "WedPlan Vendor"}
         </div>
 
         <p className="text-lg font-semibold text-[#8B2E3F]">

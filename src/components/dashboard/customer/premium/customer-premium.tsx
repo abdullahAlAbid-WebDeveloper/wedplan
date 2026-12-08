@@ -1,14 +1,14 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import {
   CalendarCheck,
   Check,
   CreditCard,
   Crown,
-  Gift,
-  Heart,
-  Mail,
+  Loader2,
   ShieldCheck,
   Sparkles,
-  Star,
   Tag,
 } from "lucide-react";
 
@@ -23,6 +23,8 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
+import { toast } from "@/components/ui/toast";
+import { apiRequest } from "@/lib/api";
 
 const benefits = [
   {
@@ -32,51 +34,91 @@ const benefits = [
   },
   {
     icon: CalendarCheck,
-    title: "Priority Booking",
-    description: "Your booking requests are reviewed before others.",
-  },
-  {
-    icon: Mail,
-    title: "Wedding Newsletter",
-    description: "Fresh ideas, trends and deals delivered to your inbox.",
-  },
-  {
-    icon: Heart,
-    title: "Saved Favourites",
-    description: "Save unlimited services and plan your big day easily.",
+    title: "More Bookings",
+    description: "Free customers can send 3 booking requests. Premium has no limit.",
   },
 ];
 
 const plans = [
   {
+    key: "monthly",
     name: "Monthly",
     price: "$9",
     period: "per month",
-    description: "Great for couples who are just getting started.",
     features: [
+      "Unlimited booking requests",
       "Member-only discounts",
-      "Priority booking requests",
-      "Unlimited saved services",
-      "Wedding newsletter",
+      "Priority support",
     ],
-    highlighted: false,
   },
   {
+    key: "yearly",
     name: "Yearly",
     price: "$90",
     period: "per year",
-    description: "Save 3 months compared to the monthly plan.",
     features: [
       "Everything in Monthly",
+      "Save 3 months of payment",
       "Early access to new vendors",
-      "Free wedding checklist",
-      "Priority customer support",
     ],
-    highlighted: true,
   },
 ];
 
 const CustomerPremium = () => {
+  // Which plan button is loading right now.
+  const [loadingPlan, setLoadingPlan] = useState("");
+
+  // The customer's real plan, loaded from the server.
+  const [planName, setPlanName] = useState("Free Plan");
+  const [expiresAt, setExpiresAt] = useState("");
+
+  // Load the current plan when the page opens.
+  useEffect(() => {
+    async function loadPlan() {
+      const result = await apiRequest("/users/me");
+
+      if (result.ok && result.data?.subscriptionPlan === "premium") {
+        setPlanName("Premium Plan");
+
+        if (result.data?.subscriptionExpiresAt) {
+          const date = new Date(result.data.subscriptionExpiresAt);
+          setExpiresAt(date.toLocaleDateString());
+        }
+      }
+    }
+
+    loadPlan();
+  }, []);
+
+  // Ask the backend for a Stripe Checkout link, then go there.
+  async function handleChoosePlan(plan: string) {
+    setLoadingPlan(plan);
+
+    const result = await apiRequest(
+      "/payments/customer/create-checkout-session",
+      {
+        method: "POST",
+        body: JSON.stringify({ plan }),
+      },
+    );
+
+    const url = result.data?.url;
+
+    if (!url) {
+      toast.add({
+        title: "Could not start payment",
+        description: result.data?.message || "Please try again.",
+        type: "error",
+      });
+      setLoadingPlan("");
+      return;
+    }
+
+    window.location.assign(url);
+  }
+
+  const isPremium = planName === "Premium Plan";
+
   return (
     <div className="mx-auto w-full max-w-6xl space-y-8">
       {/* Page heading */}
@@ -89,8 +131,8 @@ const CustomerPremium = () => {
           Plan your wedding with ease
         </h1>
         <p className="max-w-2xl text-[#7A6A62]">
-          Become a premium member to unlock exclusive discounts, priority
-          booking and helpful planning tools.
+          Become a premium member to send unlimited booking requests and get
+          member discounts.
         </p>
       </div>
 
@@ -101,7 +143,7 @@ const CustomerPremium = () => {
             <div className="space-y-1">
               <CardDescription>Your current plan</CardDescription>
               <CardTitle className="flex items-center gap-2 text-2xl text-[#3F3330]">
-                Free Plan
+                {planName}
                 <Badge variant="secondary">Active</Badge>
               </CardTitle>
             </div>
@@ -109,8 +151,9 @@ const CustomerPremium = () => {
           </div>
         </CardHeader>
         <CardContent className="text-sm text-[#7A6A62]">
-          You can browse services and send booking requests. Upgrade to premium
-          to enjoy member discounts and priority support.
+          {isPremium
+            ? `You can send unlimited booking requests. Your premium plan is valid until ${expiresAt || "the end of the billing period"}.`
+            : "Free customers can send up to 3 booking requests. Upgrade to premium to send unlimited booking requests."}
         </CardContent>
       </Card>
 
@@ -120,7 +163,7 @@ const CustomerPremium = () => {
           What you get with Premium
         </h2>
 
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-2">
           {benefits.map((benefit) => {
             const Icon = benefit.icon;
 
@@ -150,9 +193,9 @@ const CustomerPremium = () => {
         <div className="grid gap-6 md:grid-cols-2">
           {plans.map((plan) => (
             <Card
-              key={plan.name}
+              key={plan.key}
               className={
-                plan.highlighted
+                plan.key === "yearly"
                   ? "border-[#8B2E3F] shadow-md"
                   : "border-[#EADFD3]"
               }
@@ -160,13 +203,12 @@ const CustomerPremium = () => {
               <CardHeader>
                 <div className="flex items-center justify-between">
                   <CardTitle className="text-[#3F3330]">{plan.name}</CardTitle>
-                  {plan.highlighted && (
+                  {plan.key === "yearly" && (
                     <Badge className="bg-[#8B2E3F] text-white">
                       Best Value
                     </Badge>
                   )}
                 </div>
-                <CardDescription>{plan.description}</CardDescription>
                 <div className="flex items-end gap-2 pt-2">
                   <span className="text-4xl font-bold text-[#3F3330]">
                     {plan.price}
@@ -195,40 +237,28 @@ const CustomerPremium = () => {
               <CardFooter>
                 <Button
                   className={
-                    plan.highlighted
+                    plan.key === "yearly"
                       ? "h-10 w-full rounded-full bg-[#8B2E3F] text-white hover:bg-[#742535]"
                       : "h-10 w-full rounded-full"
                   }
-                  variant={plan.highlighted ? "default" : "outline"}
+                  variant={plan.key === "yearly" ? "default" : "outline"}
+                  onClick={() => handleChoosePlan(plan.key)}
+                  disabled={loadingPlan !== ""}
                 >
-                  <CreditCard className="size-4" />
-                  Choose {plan.name}
+                  {loadingPlan === plan.key ? (
+                    <Loader2 className="size-4 animate-spin" />
+                  ) : (
+                    <CreditCard className="size-4" />
+                  )}
+                  {loadingPlan === plan.key
+                    ? "Redirecting to Stripe..."
+                    : `Choose ${plan.name}`}
                 </Button>
               </CardFooter>
             </Card>
           ))}
         </div>
       </section>
-
-      {/* Extra perks */}
-      <Card className="border-[#EADFD3]">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-[#3F3330]">
-            <Gift className="size-5 text-[#8B2E3F]" />
-            Included in every plan
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="grid gap-4 sm:grid-cols-2">
-          <div className="flex items-start gap-2 text-sm text-[#5C4F49]">
-            <Star className="mt-0.5 size-4 shrink-0 text-[#C9A24B]" />
-            Cancel anytime, no hidden fees.
-          </div>
-          <div className="flex items-start gap-2 text-sm text-[#5C4F49]">
-            <Star className="mt-0.5 size-4 shrink-0 text-[#C9A24B]" />
-            Premium starts right after payment is confirmed.
-          </div>
-        </CardContent>
-      </Card>
 
       {/* Payment note */}
       <div className="flex items-center justify-center gap-2 text-sm text-[#7A6A62]">
