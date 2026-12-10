@@ -32,20 +32,13 @@ const roleOptions = [
   },
 ];
 import { signUp } from "@/lib/auth-client";
+import { uploadImage } from "@/lib/upload";
 import { toast } from "../ui/toast";
 import { useRouter } from "next/navigation";
 
-function readImageAsDataUrl(file: File) {
-  return new Promise<string>((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result));
-    reader.onerror = () => reject(reader.error);
-    reader.readAsDataURL(file);
-  });
-}
-
 const SignUpForm = () => {
   const [role, setRole] = useState("customer");
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const router=useRouter()
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -58,44 +51,51 @@ const SignUpForm = () => {
     const email = String(formData.get("email") ?? "");
     const password = String(formData.get("password") ?? "");
 
-    let imageUrl: string | undefined;
+    setIsSubmitting(true);
 
-    if (image && image.size > 0) {
-      if (image.size > 2 * 1024 * 1024) {
+    try {
+      // Upload the optional profile image to ImgBB first.
+      let imageUrl: string | undefined;
+
+      if (image && image.size > 0) {
+        imageUrl = await uploadImage(image);
+      }
+
+      const { error } = await signUp.email({
+        name,
+        email,
+        password,
+        role,
+        image: imageUrl,
+        callbackURL: "/",
+      });
+
+      if (error) {
         toast.add({
-          title: "Image is too large",
-          description: "Please choose an image smaller than 2MB.",
+          title: "Sign up failed",
+          description: error.message ?? "Please try again.",
           type: "error",
         });
+        setIsSubmitting(false);
         return;
       }
 
-      imageUrl = await readImageAsDataUrl(image);
-    }
-
-    const { error } = await signUp.email({
-      name,
-      email,
-      password,
-      role,
-      image: imageUrl,
-      callbackURL: "/",
-    });
-
-    if (error) {
       toast.add({
-        title: "Sign up failed",
-        description: error.message ?? "Please try again.",
+        title: `Hello ${name}, your account created successfully`,
+      });
+      router.push("/");
+      router.refresh();
+    } catch (uploadError) {
+      toast.add({
+        title: "Image upload failed",
+        description:
+          uploadError instanceof Error
+            ? uploadError.message
+            : "Please try again.",
         type: "error",
       });
-      return;
+      setIsSubmitting(false);
     }
-
-    toast.add({
-      title: `Hello ${name}, your account created successfully`,
-    });
-    router.push("/");
-    router.refresh();
   }
 
   return (
@@ -206,9 +206,10 @@ const SignUpForm = () => {
 
           <Button
             type="submit"
+            disabled={isSubmitting}
             className="h-10 w-full rounded-full bg-[#8B2E3F] text-white hover:bg-[#742535]"
           >
-            Create Account
+            {isSubmitting ? "Creating account..." : "Create Account"}
           </Button>
         </form>
 

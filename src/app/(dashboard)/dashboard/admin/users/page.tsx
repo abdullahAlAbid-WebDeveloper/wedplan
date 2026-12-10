@@ -1,11 +1,7 @@
-import React from 'react';
+import AdminUsersTable from "@/components/dashboard/admin/users/admin-users-table";
 
-const page = () => {
-    return (
-        <div>
-            
-        </div>
-    );
+const AdminUsersPage = () => {
+  return <AdminUsersTable />;
 };
 
-export default page;
+export default AdminUsersPage;

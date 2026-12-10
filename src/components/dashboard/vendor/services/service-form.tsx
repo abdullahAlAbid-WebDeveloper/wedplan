@@ -21,6 +21,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
 import { useSession } from "@/lib/auth-client";
+import { uploadImage } from "@/lib/upload";
 
 const API_URL =
   process.env.NEXT_PUBLIC_SERVER_PORT || "http://localhost:5000";
@@ -55,24 +56,32 @@ const ServiceForm = () => {
     const user = session.user;
     const form = event.currentTarget;
     const formData = new FormData(form);
-
-    const service = {
-      title: String(formData.get("title") || ""),
-      category: String(formData.get("category") || ""),
-      price: Number(formData.get("price") || 0),
-      location: String(formData.get("location") || ""),
-      description: String(formData.get("description") || ""),
-      image: String(formData.get("image") || ""),
-      vendorId: user.id,
-      vendorName: user.name,
-      vendorEmail: user.email,
-      status: "pending",
-      createdAt: new Date().toISOString(),
-    };
+    const imageFile = formData.get("image") as File | null;
 
     setIsSaving(true);
 
     try {
+      // Upload the service image to ImgBB first.
+      let imageUrl = "";
+
+      if (imageFile && imageFile.size > 0) {
+        imageUrl = await uploadImage(imageFile);
+      }
+
+      const service = {
+        title: String(formData.get("title") || ""),
+        category: String(formData.get("category") || ""),
+        price: Number(formData.get("price") || 0),
+        location: String(formData.get("location") || ""),
+        description: String(formData.get("description") || ""),
+        image: imageUrl,
+        vendorId: user.id,
+        vendorName: user.name,
+        vendorEmail: user.email,
+        status: "pending",
+        createdAt: new Date().toISOString(),
+      };
+
       const response = await fetch(`${API_URL}/services`, {
         method: "POST",
         headers: {
@@ -82,7 +91,7 @@ const ServiceForm = () => {
       });
 
       if (!response.ok) {
-        throw new Error();
+        throw new Error("Could not create the service. Please try again.");
       }
 
       toast.add({
@@ -94,10 +103,11 @@ const ServiceForm = () => {
       form.reset();
       router.push("/dashboard/vendor/services");
       router.refresh();
-    } catch {
+    } catch (error) {
       toast.add({
         title: "Something went wrong",
-        description: "Please try again.",
+        description:
+          error instanceof Error ? error.message : "Please try again.",
         type: "error",
       });
     }
@@ -209,15 +219,18 @@ const ServiceForm = () => {
 
             <div className="space-y-2">
               <Label htmlFor="image" className="text-[#3F3330]">
-                Image URL <span className="text-[#7A6A62]">(optional)</span>
+                Service Image <span className="text-[#7A6A62]">(optional)</span>
               </Label>
               <Input
                 id="image"
                 name="image"
-                type="url"
-                placeholder="https://example.com/service-image.jpg"
-                className="h-10 border-[#EADFD3]"
+                type="file"
+                accept="image/*"
+                className="h-10 border-[#EADFD3] file:text-[#3F3330]"
               />
+              <p className="text-xs text-[#7A6A62]">
+                The image is uploaded to ImgBB. Maximum size 2MB.
+              </p>
             </div>
 
             <Button

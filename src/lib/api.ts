@@ -1,4 +1,5 @@
-// All protected calls go through the Next.js proxy, which adds the JWT.
+// All protected calls go through the Next.js proxy.
+// The proxy adds the Better Auth JWT, and Express verifies it with the JWKS keys.
 export async function apiRequest(
   path: string,
   options: RequestInit = {},

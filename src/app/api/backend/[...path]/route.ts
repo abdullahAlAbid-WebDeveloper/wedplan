@@ -1,34 +1,33 @@
 import { NextRequest, NextResponse } from "next/server";
-import { SignJWT } from "jose";
 
 import { auth } from "@/lib/auth";
 
 const API_URL =
   process.env.NEXT_PUBLIC_SERVER_PORT || "http://localhost:5000";
 
-const secret = new TextEncoder().encode(process.env.JWT_SECRET);
-
 type RouteProps = {
   params: Promise<{ path: string[] }>;
 };
 
 async function forward(request: NextRequest, { params }: RouteProps) {
-  const session = await auth.api.getSession({ headers: request.headers });
   const { path } = await params;
 
-  // Create the JWT that the Express server will verify.
+  // Ask Better Auth for the JWT of the logged in user.
+  // The Express server checks this token with the JWKS public keys.
   let token = "";
 
+  const session = await auth.api.getSession({ headers: request.headers });
+
   if (session?.user) {
-    token = await new SignJWT({
-      id: session.user.id,
-      email: session.user.email,
-      role: session.user.role || "customer",
-    })
-      .setProtectedHeader({ alg: "HS256" })
-      .setIssuedAt()
-      .setExpirationTime("1h")
-      .sign(secret);
+    try {
+      const result = await auth.api.getToken({ headers: request.headers });
+      token = result.token;
+    } catch {
+      return NextResponse.json(
+        { message: "Could not create your session token. Please sign in again." },
+        { status: 401 },
+      );
+    }
   }
 
   const headers = new Headers();
