@@ -1,11 +1,7 @@
-import React from 'react';
+import AdminOverview from "@/components/dashboard/admin/overview/admin-overview";
 
-const adminHomepage = () => {
-    return (
-        <div>
-            adminHomepage
-        </div>
-    );
+const AdminHomePage = () => {
+  return <AdminOverview />;
 };
 
-export default adminHomepage;
+export default AdminHomePage;

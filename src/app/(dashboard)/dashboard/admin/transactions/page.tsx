@@ -1,11 +1,7 @@
-import React from 'react';
+import AdminTransactionsTable from "@/components/dashboard/admin/transactions/admin-transactions-table";
 
-const page = () => {
-    return (
-        <div>
-            
-        </div>
-    );
+const AdminTransactionsPage = () => {
+  return <AdminTransactionsTable />;
 };
 
-export default page;
+export default AdminTransactionsPage;

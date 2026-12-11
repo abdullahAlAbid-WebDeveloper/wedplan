@@ -35,6 +35,18 @@ export type TBooking = {
   createdAt: string;
 };
 
+export type TTransaction = {
+  _id: string;
+  vendorId?: string | null;
+  vendorEmail?: string;
+  plan: string;
+  amount: number;
+  currency: string;
+  stripeSessionId?: string;
+  status: string;
+  createdAt: string;
+};
+
 export type TService = {
   _id: string;
   title: string;
