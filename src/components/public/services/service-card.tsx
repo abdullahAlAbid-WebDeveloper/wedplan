@@ -14,9 +14,10 @@ import { TService } from "@/types";
 
 type ServiceCardProps = {
   service: TService;
+  isSignedIn: boolean;
 };
 
-const ServiceCard = ({ service }: ServiceCardProps) => {
+const ServiceCard = ({ service, isSignedIn }: ServiceCardProps) => {
   return (
     <Card className="overflow-hidden border-[#EADFD3]">
       {service.image ? (
@@ -62,7 +63,11 @@ const ServiceCard = ({ service }: ServiceCardProps) => {
       <CardFooter>
         <Button
           className="w-full rounded-full bg-[#8B2E3F] text-white hover:bg-[#742535]"
-          render={<Link href={`/services/${service._id}`} />}
+          render={
+            <Link
+              href={isSignedIn ? `/services/${service._id}` : "/sign-in"}
+            />
+          }
         >
           View Details
           <ArrowRight />

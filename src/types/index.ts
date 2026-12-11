@@ -44,6 +44,7 @@ export type TService = {
   description: string;
   image?: string;
   status: string;
+  isAvailable?: boolean;
   createdAt: string;
   vendorId: string;
   vendorName?: string;

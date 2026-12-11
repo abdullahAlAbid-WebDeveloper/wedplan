@@ -1,11 +1,8 @@
-import React from 'react';
+import ServicesList from "@/components/public/services/services-list";
 
-const page = () => {
-    return (
-        <div>
-            
-        </div>
-    );
+const CustomerServicesPage = () => {
+  // Exactly the same page as the public /services page.
+  return <ServicesList />;
 };
 
-export default page;
+export default CustomerServicesPage;

@@ -1,20 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
 
+// ImgBB upload endpoint. The API key stays on the server.
 const IMGBB_UPLOAD_URL = "https://api.imgbb.com/1/upload";
 
-// Upload an image to ImgBB.
-// This runs on the server, so the ImgBB API key never reaches the browser.
 export async function POST(request: NextRequest) {
-  const apiKey =
-    process.env.IMGBB_API_KEY || process.env.NEXT_PUBLIC_IMGBB_API_KEY;
+  const apiKey = process.env.IMGBB_API_KEY;
 
   if (!apiKey) {
     return NextResponse.json(
-      { message: "ImgBB API key is not set in .env." },
+      { message: "ImgBB API key is missing. Add IMGBB_API_KEY to .env." },
       { status: 500 },
     );
   }
 
+  // The browser sends: { image: "data:image/png;base64,...." }
   const body = await request.json().catch(() => null);
   const image = body?.image;
 
@@ -25,7 +24,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  // ImgBB wants only the base64 part, without "data:image/png;base64,".
+  // ImgBB needs only the base64 text, without the "data:image/png;base64," part.
   const base64 = image.includes(",") ? image.split(",")[1] : image;
 
   try {
@@ -39,9 +38,8 @@ export async function POST(request: NextRequest) {
     );
 
     const data = await response.json().catch(() => null);
-    const url = data?.data?.url;
 
-    if (!response.ok || !url) {
+    if (!response.ok || !data?.data?.url) {
       return NextResponse.json(
         {
           message:
@@ -51,7 +49,8 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    return NextResponse.json({ success: true, url });
+    // Send only the public image URL back to the browser.
+    return NextResponse.json({ success: true, url: data.data.url });
   } catch {
     return NextResponse.json(
       { message: "Could not connect to ImgBB. Please try again." },

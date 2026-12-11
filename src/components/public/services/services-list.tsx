@@ -19,12 +19,14 @@ import {
 } from "@/components/ui/native-select";
 import { toast } from "@/components/ui/toast";
 import ServiceCard from "@/components/public/services/service-card";
+import { useSession } from "@/lib/auth-client";
 import { TService } from "@/types";
 
 const API_URL =
   process.env.NEXT_PUBLIC_SERVER_PORT || "http://localhost:5000";
 
 const ServicesList = () => {
+  const { data: session } = useSession();
   const [services, setServices] = useState<TService[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -34,14 +36,36 @@ const ServicesList = () => {
   const [location, setLocation] = useState("");
   const [sortBy, setSortBy] = useState("");
 
-  // Add filtering and sorting logic here when you are ready.
-  // The states to use are: searchText, category, location and sortBy.
-  const visibleServices = services;
+  // Apply the search, category, location and price sorting.
+  const visibleServices = services
+    .filter((service) => {
+      const name = (service.title || "").toLowerCase();
+      const serviceLocation = (service.location || "").toLowerCase();
+
+      const matchesSearch = name.includes(searchText.toLowerCase().trim());
+      const matchesCategory = category === "" || service.category === category;
+      const matchesLocation = serviceLocation.includes(
+        location.toLowerCase().trim(),
+      );
+
+      return matchesSearch && matchesCategory && matchesLocation;
+    })
+    .sort((a, b) => {
+      if (sortBy === "low") {
+        return a.price - b.price;
+      }
+
+      if (sortBy === "high") {
+        return b.price - a.price;
+      }
+
+      return 0;
+    });
 
   useEffect(() => {
     async function loadServices() {
       try {
-        const response = await fetch(`${API_URL}/services`);
+        const response = await fetch(`${API_URL}/services?status=approved`);
 
         if (!response.ok) {
           throw new Error();
@@ -198,23 +222,33 @@ const ServicesList = () => {
               <Store className="size-5 text-[#8B2E3F]" />
             </div>
             <p className="font-medium text-[#3F3330]">
-              No services available yet
+              {services.length === 0
+                ? "No services available yet"
+                : "No services found"}
             </p>
             <p className="text-sm text-[#7A6A62]">
-              Add your service and be the first vendor on WedPlan.
+              {services.length === 0
+                ? "Add your service and be the first vendor on WedPlan."
+                : "Try a different search, category or location."}
             </p>
-            <Button
-              className="rounded-full bg-[#8B2E3F] text-white hover:bg-[#742535]"
-              render={<Link href="/dashboard/vendor/services/new" />}
-            >
-              <PlusCircle />
-              Add Your Service
-            </Button>
+            {services.length === 0 ? (
+              <Button
+                className="rounded-full bg-[#8B2E3F] text-white hover:bg-[#742535]"
+                render={<Link href="/dashboard/vendor/services/new" />}
+              >
+                <PlusCircle />
+                Add Your Service
+              </Button>
+            ) : null}
           </div>
         ) : (
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {visibleServices.map((service) => (
-              <ServiceCard key={service._id} service={service} />
+              <ServiceCard
+                key={service._id}
+                service={service}
+                isSignedIn={Boolean(session?.user)}
+              />
             ))}
           </div>
         )}

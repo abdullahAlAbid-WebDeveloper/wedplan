@@ -3,13 +3,17 @@ import { MongoClient } from "mongodb";
 import { mongodbAdapter } from "@better-auth/mongo-adapter";
 import { jwt } from "better-auth/plugins";
 
+// This file controls sign up, sign in and sessions.
+// Better Auth saves its own data in MongoDB (user, session, account, jwks).
 const client = new MongoClient(process.env.MONGODB_URI as string);
 const db = client.db("wedplan");
+
 export const auth = betterAuth({
   database: mongodbAdapter(db, {
     client,
   }),
 
+  // Extra field on every user. It can only be "customer", "vendor" or "admin".
   user: {
     additionalFields: {
       role: {
@@ -20,16 +24,18 @@ export const auth = betterAuth({
     },
   },
 
-  //...other options
   emailAndPassword: {
     enabled: true,
   },
+
   socialProviders: {},
+
+  // The jwt() plugin gives the Express server a signed token for each user.
   plugins: [
     jwt({
       jwt: {
-        // Put the fields we need inside the JWT.
-        // The Express server reads these values after it verifies the token.
+        // Only these fields are put inside the token.
+        // The Express server reads them after it verifies the token.
         definePayload: (session) => ({
           id: session.user.id,
           name: session.user.name,
@@ -39,11 +45,15 @@ export const auth = betterAuth({
       },
     }),
   ],
+
+  // Keep the session in the database only.
+  // Earlier we cached the session (and the user's profile image) inside a
+  // cookie. A base64 profile image made that cookie grow to ~100KB, so the
+  // browser stored 20+ "better-auth.session_data.N" cookies and login broke.
   session: {
     cookieCache: {
-      enabled: true,
-      strategy: "jwt",
-      maxAge: 60 * 60 * 24 * 7, // 7 days
+      enabled: false,
     },
   },
 });
+

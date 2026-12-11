@@ -1,11 +1,7 @@
-import React from 'react';
+import AdminServicesTable from "@/components/dashboard/admin/services/admin-services-table";
 
-const page = () => {
-    return (
-        <div>
-            
-        </div>
-    );
+const AdminServicesPage = () => {
+  return <AdminServicesTable />;
 };
 
-export default page;
+export default AdminServicesPage;
