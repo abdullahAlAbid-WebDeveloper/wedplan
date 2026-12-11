@@ -1,11 +1,7 @@
-import React from 'react';
+import CustomerOverview from "@/components/dashboard/customer/overview/customer-overview";
 
-const customerHomepage = () => {
-    return (
-        <div>
-            customerHomepage
-        </div>
-    );
+const CustomerHomePage = () => {
+  return <CustomerOverview />;
 };
 
-export default customerHomepage;
+export default CustomerHomePage;

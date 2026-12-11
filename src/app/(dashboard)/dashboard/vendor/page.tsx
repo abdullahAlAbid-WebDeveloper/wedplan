@@ -1,11 +1,7 @@
-import React from 'react';
+import VendorOverview from "@/components/dashboard/vendor/overview/vendor-overview";
 
-const VendorHomepage = () => {
-    return (
-        <div>
-            VendorHomepage
-        </div>
-    );
+const VendorHomePage = () => {
+  return <VendorOverview />;
 };
 
-export default VendorHomepage;
+export default VendorHomePage;
