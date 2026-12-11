@@ -1,11 +1,7 @@
-import React from 'react';
+import AdminBookingsTable from "@/components/dashboard/admin/bookings/admin-bookings-table";
 
-const page = () => {
-    return (
-        <div>
-            
-        </div>
-    );
+const AdminBookingsPage = () => {
+  return <AdminBookingsTable />;
 };
 
-export default page;
+export default AdminBookingsPage;
