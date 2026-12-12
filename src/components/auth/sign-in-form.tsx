@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -15,9 +16,8 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
+import { toast } from "@/components/ui/toast";
 import { signIn } from "@/lib/auth-client";
-import { toast } from "../ui/toast";
-import { useRouter } from "next/navigation";
 
 const SignInForm = () => {
   const router = useRouter();

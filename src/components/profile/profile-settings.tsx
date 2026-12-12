@@ -14,7 +14,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "@/components/ui/toast";
-import { apiRequest } from "@/lib/api";
+import { getMyProfile, updateMyProfile } from "@/lib/users";
 import { uploadImage } from "@/lib/upload";
 
 const ProfileSettings = () => {
@@ -32,7 +32,7 @@ const ProfileSettings = () => {
   // Load the logged in user's profile from the server.
   useEffect(() => {
     async function loadProfile() {
-      const result = await apiRequest("/users/me");
+      const result = await getMyProfile();
 
       if (result.ok) {
         setName(result.data?.name || "");
@@ -80,10 +80,7 @@ const ProfileSettings = () => {
         body.businessName = businessName;
       }
 
-      const result = await apiRequest("/users/me", {
-        method: "PATCH",
-        body: JSON.stringify(body),
-      });
+      const result = await updateMyProfile(body);
 
       if (!result.ok) {
         toast.add({

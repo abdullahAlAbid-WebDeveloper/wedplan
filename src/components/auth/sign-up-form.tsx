@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -17,6 +18,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Separator } from "@/components/ui/separator";
+import { toast } from "@/components/ui/toast";
+import { signUp } from "@/lib/auth-client";
+import { uploadImage } from "@/lib/upload";
 import { cn } from "@/lib/utils";
 
 const roleOptions = [
@@ -31,15 +35,14 @@ const roleOptions = [
     description: "Publish your services and manage booking requests.",
   },
 ];
-import { signUp } from "@/lib/auth-client";
-import { uploadImage } from "@/lib/upload";
-import { toast } from "../ui/toast";
-import { useRouter } from "next/navigation";
 
 const SignUpForm = () => {
+  const router = useRouter();
   const [role, setRole] = useState("customer");
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const router=useRouter()
+
+  // The description shown under the account type options.
+  const selectedRole = roleOptions.find((option) => option.value === role);
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -187,7 +190,7 @@ const SignUpForm = () => {
               ))}
             </RadioGroup>
             <p className="text-xs text-[#7A6A62]">
-              {roleOptions.find((option) => option.value === role)?.description}
+              {selectedRole?.description}
             </p>
           </div>
 

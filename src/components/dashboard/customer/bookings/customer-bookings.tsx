@@ -7,7 +7,6 @@ import {
   CalendarDays,
   Loader2,
   MapPin,
-  MessageSquare,
   Store,
   Trash2,
 } from "lucide-react";
@@ -21,43 +20,11 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { toast } from "@/components/ui/toast";
-import { apiRequest } from "@/lib/api";
+import BookingDetailsDialog from "@/components/dashboard/customer/bookings/booking-details-dialog";
+import { deleteBooking, getMyBookings } from "@/lib/bookings";
+import { formatDate, getBookingStatusClass } from "@/lib/format";
 import { TBooking } from "@/types";
-
-// Small helper: "2026-12-01" -> "12/1/2026"
-function formatDate(value?: string) {
-  if (!value) {
-    return "—";
-  }
-
-  return new Date(value).toLocaleDateString();
-}
-
-// Color for each booking status.
-function getStatusClass(status: string) {
-  if (status === "accepted") {
-    return "bg-green-50 text-green-700";
-  }
-
-  if (status === "rejected") {
-    return "bg-red-50 text-red-700";
-  }
-
-  if (status === "cancelled") {
-    return "bg-gray-100 text-gray-600";
-  }
-
-  return "bg-amber-50 text-amber-700";
-}
 
 const CustomerBookings = () => {
   const [bookings, setBookings] = useState<TBooking[]>([]);
@@ -72,19 +39,9 @@ const CustomerBookings = () => {
   async function loadBookings() {
     setIsLoading(true);
 
-    const result = await apiRequest("/bookings/mine");
+    const data = await getMyBookings();
+    setBookings(data);
 
-    if (!result.ok) {
-      toast.add({
-        title: "Could not load your bookings",
-        description: result.data?.message || "Please try again.",
-        type: "error",
-      });
-      setIsLoading(false);
-      return;
-    }
-
-    setBookings(Array.isArray(result.data) ? result.data : []);
     setIsLoading(false);
   }
 
@@ -96,9 +53,7 @@ const CustomerBookings = () => {
   async function handleDelete(booking: TBooking) {
     setDeletingId(booking._id);
 
-    const result = await apiRequest(`/bookings/${booking._id}`, {
-      method: "DELETE",
-    });
+    const result = await deleteBooking(booking._id);
 
     if (!result.ok) {
       toast.add({
@@ -204,7 +159,7 @@ const CustomerBookings = () => {
                       </p>
                     </div>
 
-                    <Badge className={getStatusClass(booking.status)}>
+                    <Badge className={getBookingStatusClass(booking.status)}>
                       {booking.status}
                     </Badge>
                   </div>
@@ -258,93 +213,12 @@ const CustomerBookings = () => {
       )}
 
       {/* Booking details dialog */}
-      <Dialog
-        open={selectedBooking !== null}
-        onOpenChange={(open) => {
-          if (!open) {
-            setSelectedBooking(null);
-          }
-        }}
-      >
-        <DialogContent className="sm:max-w-md">
-          {selectedBooking ? (
-            <>
-              <DialogHeader>
-                <DialogTitle className="text-[#3F3330]">
-                  {selectedBooking.serviceName}
-                </DialogTitle>
-                <DialogDescription>
-                  Booking details for this service.
-                </DialogDescription>
-              </DialogHeader>
-
-              <div className="space-y-3 text-sm">
-                <div className="flex items-center justify-between gap-3">
-                  <span className="text-[#7A6A62]">Status</span>
-                  <Badge className={getStatusClass(selectedBooking.status)}>
-                    {selectedBooking.status}
-                  </Badge>
-                </div>
-
-                <div className="flex items-center justify-between gap-3">
-                  <span className="text-[#7A6A62]">Vendor</span>
-                  <span className="font-medium text-[#3F3330]">
-                    {selectedBooking.vendorName || "WedPlan Vendor"}
-                  </span>
-                </div>
-
-                <div className="flex items-center justify-between gap-3">
-                  <span className="text-[#7A6A62]">Event date</span>
-                  <span className="font-medium text-[#3F3330]">
-                    {formatDate(selectedBooking.eventDate)}
-                  </span>
-                </div>
-
-                <div className="flex items-center justify-between gap-3">
-                  <span className="text-[#7A6A62]">Event location</span>
-                  <span className="text-right font-medium text-[#3F3330]">
-                    {selectedBooking.eventLocation}
-                  </span>
-                </div>
-
-                <div className="flex items-center justify-between gap-3">
-                  <span className="text-[#7A6A62]">Requested on</span>
-                  <span className="font-medium text-[#3F3330]">
-                    {formatDate(selectedBooking.createdAt)}
-                  </span>
-                </div>
-
-                <div className="space-y-1 rounded-lg bg-[#F6EDE6] p-3">
-                  <p className="flex items-center gap-2 text-xs font-medium text-[#7A6A62]">
-                    <MessageSquare className="size-3.5" />
-                    Your message
-                  </p>
-                  <p className="text-[#3F3330]">
-                    {selectedBooking.message || "No message added."}
-                  </p>
-                </div>
-              </div>
-
-              <DialogFooter>
-                {selectedBooking.status === "pending" ? (
-                  <Button
-                    variant="destructive"
-                    onClick={() => handleDelete(selectedBooking)}
-                    disabled={deletingId === selectedBooking._id}
-                  >
-                    {deletingId === selectedBooking._id ? (
-                      <Loader2 className="size-4 animate-spin" />
-                    ) : (
-                      <Trash2 className="size-4" />
-                    )}
-                    Delete Booking
-                  </Button>
-                ) : null}
-              </DialogFooter>
-            </>
-          ) : null}
-        </DialogContent>
-      </Dialog>
+      <BookingDetailsDialog
+        booking={selectedBooking}
+        isDeleting={Boolean(selectedBooking) && deletingId === selectedBooking?._id}
+        onClose={() => setSelectedBooking(null)}
+        onDelete={handleDelete}
+      />
     </div>
   );
 };

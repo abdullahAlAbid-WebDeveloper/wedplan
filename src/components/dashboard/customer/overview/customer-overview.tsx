@@ -17,7 +17,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { toast } from "@/components/ui/toast";
-import { apiRequest } from "@/lib/api";
+import { getCustomerStats } from "@/lib/stats";
 
 type CustomerStats = {
   totalBookings: number;
@@ -32,7 +32,7 @@ const CustomerOverview = () => {
 
   useEffect(() => {
     async function loadStats() {
-      const result = await apiRequest("/customers/stats");
+      const result = await getCustomerStats();
 
       if (!result.ok) {
         toast.add({

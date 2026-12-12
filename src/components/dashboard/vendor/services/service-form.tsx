@@ -21,10 +21,8 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
 import { useSession } from "@/lib/auth-client";
+import { createService } from "@/lib/services";
 import { uploadImage } from "@/lib/upload";
-
-const API_URL =
-  process.env.NEXT_PUBLIC_SERVER_PORT || "http://localhost:5000";
 
 const categories = [
   "Photography",
@@ -53,7 +51,6 @@ const ServiceForm = () => {
       return;
     }
 
-    const user = session.user;
     const form = event.currentTarget;
     const formData = new FormData(form);
     const imageFile = formData.get("image") as File | null;
@@ -68,6 +65,7 @@ const ServiceForm = () => {
         imageUrl = await uploadImage(imageFile);
       }
 
+      // The vendor id, name and status are added by the server.
       const service = {
         title: String(formData.get("title") || ""),
         category: String(formData.get("category") || ""),
@@ -75,23 +73,14 @@ const ServiceForm = () => {
         location: String(formData.get("location") || ""),
         description: String(formData.get("description") || ""),
         image: imageUrl,
-        vendorId: user.id,
-        vendorName: user.name,
-        vendorEmail: user.email,
-        status: "pending",
-        createdAt: new Date().toISOString(),
       };
 
-      const response = await fetch(`${API_URL}/services`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(service),
-      });
+      const result = await createService(service);
 
-      if (!response.ok) {
-        throw new Error("Could not create the service. Please try again.");
+      if (!result.ok) {
+        throw new Error(
+          result.data?.message || "Could not create the service. Please try again.",
+        );
       }
 
       toast.add({

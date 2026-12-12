@@ -13,7 +13,10 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { NativeSelect } from "@/components/ui/native-select";
+import {
+  NativeSelect,
+  NativeSelectOption,
+} from "@/components/ui/native-select";
 import {
   Table,
   TableBody,
@@ -23,20 +26,9 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { toast } from "@/components/ui/toast";
-import { apiRequest } from "@/lib/api";
+import { getServiceStatusClass } from "@/lib/format";
+import { getAdminServices, updateServiceStatus } from "@/lib/services";
 import { TService } from "@/types";
-
-function getStatusClass(status: string) {
-  if (status === "approved") {
-    return "bg-green-50 text-green-700";
-  }
-
-  if (status === "rejected") {
-    return "bg-red-50 text-red-700";
-  }
-
-  return "bg-[#F6EDE6] text-[#8B2E3F]";
-}
 
 const AdminServicesTable = () => {
   const [services, setServices] = useState<TService[]>([]);
@@ -47,7 +39,7 @@ const AdminServicesTable = () => {
 
   useEffect(() => {
     async function loadServices() {
-      const result = await apiRequest("/services/admin/all");
+      const result = await getAdminServices();
 
       if (!result.ok) {
         toast.add({
@@ -85,10 +77,7 @@ const AdminServicesTable = () => {
   async function changeStatus(id: string, status: string) {
     setProcessingId(id);
 
-    const result = await apiRequest(`/services/${id}/status`, {
-      method: "PATCH",
-      body: JSON.stringify({ status }),
-    });
+    const result = await updateServiceStatus(id, status);
 
     if (!result.ok) {
       toast.add({
@@ -176,7 +165,7 @@ const AdminServicesTable = () => {
           <TableCell>{service.location}</TableCell>
 
           <TableCell>
-            <Badge className={getStatusClass(status)}>{status}</Badge>
+            <Badge className={getServiceStatusClass(status)}>{status}</Badge>
           </TableCell>
 
           <TableCell>
@@ -247,10 +236,12 @@ const AdminServicesTable = () => {
               value={statusFilter}
               onChange={(event) => setStatusFilter(event.target.value)}
             >
-              <option value="all">All statuses</option>
-              <option value="pending">Pending</option>
-              <option value="approved">Approved</option>
-              <option value="rejected">Rejected</option>
+              <NativeSelectOption value="all">
+                All statuses
+              </NativeSelectOption>
+              <NativeSelectOption value="pending">Pending</NativeSelectOption>
+              <NativeSelectOption value="approved">Approved</NativeSelectOption>
+              <NativeSelectOption value="rejected">Rejected</NativeSelectOption>
             </NativeSelect>
           </div>
 

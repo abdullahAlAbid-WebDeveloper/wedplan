@@ -14,12 +14,12 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useSession } from "@/lib/auth-client";
-import { apiRequest } from "@/lib/api";
 import {
   clearPendingBooking,
   createBooking,
   getPendingBooking,
-} from "@/lib/booking";
+} from "@/lib/bookings";
+import { verifyPaymentSession } from "@/lib/payments";
 
 const PaymentSuccess = () => {
   // Session tells us which dashboard link to show.
@@ -47,9 +47,7 @@ const PaymentSuccess = () => {
         return;
       }
 
-      const result = await apiRequest(
-        `/payments/verify-session?session_id=${sessionId}`,
-      );
+      const result = await verifyPaymentSession(sessionId);
 
       if (!result.ok) {
         setStatus("failed");

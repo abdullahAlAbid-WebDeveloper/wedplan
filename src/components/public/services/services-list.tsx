@@ -20,10 +20,8 @@ import {
 import { toast } from "@/components/ui/toast";
 import ServiceCard from "@/components/public/services/service-card";
 import { useSession } from "@/lib/auth-client";
+import { getPublicServices } from "@/lib/services";
 import { TService } from "@/types";
-
-const API_URL =
-  process.env.NEXT_PUBLIC_SERVER_PORT || "http://localhost:5000";
 
 const ServicesList = () => {
   const { data: session } = useSession();
@@ -65,13 +63,7 @@ const ServicesList = () => {
   useEffect(() => {
     async function loadServices() {
       try {
-        const response = await fetch(`${API_URL}/services?status=approved`);
-
-        if (!response.ok) {
-          throw new Error();
-        }
-
-        const data: TService[] = await response.json();
+        const data = await getPublicServices();
         setServices(data);
       } catch {
         toast.add({

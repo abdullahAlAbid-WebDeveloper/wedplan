@@ -24,7 +24,8 @@ import {
 } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { toast } from "@/components/ui/toast";
-import { apiRequest } from "@/lib/api";
+import { createVendorCheckoutSession } from "@/lib/payments";
+import { getMyProfile } from "@/lib/users";
 
 const benefits = [
   {
@@ -62,7 +63,7 @@ const VendorPremium = () => {
   // Load the current plan when the page opens.
   useEffect(() => {
     async function loadPlan() {
-      const result = await apiRequest("/users/me");
+      const result = await getMyProfile();
 
       if (result.ok && result.data?.subscriptionPlan === "premium") {
         setPlanName("Premium Plan");
@@ -81,9 +82,7 @@ const VendorPremium = () => {
   async function handleUpgrade() {
     setIsRedirecting(true);
 
-    const result = await apiRequest("/payments/vendor/create-checkout-session", {
-      method: "POST",
-    });
+    const result = await createVendorCheckoutSession();
 
     const url = result.data?.url;
 
@@ -101,6 +100,15 @@ const VendorPremium = () => {
   }
 
   const isPremium = planName === "Premium Plan";
+
+  // The button text and state are easier to read as plain variables.
+  let buttonText = "Upgrade to Premium";
+
+  if (isPremium) {
+    buttonText = "Already Premium";
+  } else if (isRedirecting) {
+    buttonText = "Redirecting to Stripe...";
+  }
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-8">
@@ -213,11 +221,7 @@ const VendorPremium = () => {
               ) : (
                 <CreditCard className="size-4" />
               )}
-              {isPremium
-                ? "Already Premium"
-                : isRedirecting
-                  ? "Redirecting to Stripe..."
-                  : "Upgrade to Premium"}
+              {buttonText}
             </Button>
           </CardFooter>
         </Card>

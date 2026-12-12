@@ -19,7 +19,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { toast } from "@/components/ui/toast";
-import { apiRequest } from "@/lib/api";
+import { getAdminStats } from "@/lib/stats";
 
 type AdminStats = {
   totalUsers: number;
@@ -36,7 +36,7 @@ const AdminOverview = () => {
 
   useEffect(() => {
     async function loadStats() {
-      const result = await apiRequest("/admin/stats");
+      const result = await getAdminStats();
 
       if (!result.ok) {
         toast.add({

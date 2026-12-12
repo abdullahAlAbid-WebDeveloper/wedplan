@@ -24,6 +24,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { authClient } from "@/lib/auth-client";
+import { getInitials } from "@/lib/format";
 
 const navLinks = [
   { label: "Home", href: "/" },
@@ -41,20 +42,6 @@ function getDashboardLink(role?: string) {
   }
 
   return "/dashboard/customer";
-}
-
-// "John Doe" -> "JD"
-function getInitials(name?: string) {
-  if (!name) {
-    return "U";
-  }
-
-  return name
-    .split(" ")
-    .map((word) => word[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
 }
 
 const Navber = () => {

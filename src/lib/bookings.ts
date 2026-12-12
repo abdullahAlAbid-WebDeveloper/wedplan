@@ -1,18 +1,7 @@
 import { apiRequest } from "@/lib/api";
 import { TBooking } from "@/types";
 
-// Load the logged in customer's bookings from the server.
-export async function getMyBookings() {
-  const result = await apiRequest("/bookings/mine");
-
-  if (result.ok && Array.isArray(result.data)) {
-    return result.data as TBooking[];
-  }
-
-  return [];
-}
-
-// Send a booking request. The server reads the customer from the JWT.
+// Customer: send a booking request.
 export async function createBooking(payload: {
   serviceId: string;
   eventDate: string;
@@ -22,6 +11,42 @@ export async function createBooking(payload: {
   return apiRequest("/bookings", {
     method: "POST",
     body: JSON.stringify(payload),
+  });
+}
+
+// Customer: the logged in customer's own bookings.
+export async function getMyBookings(): Promise<TBooking[]> {
+  const result = await apiRequest("/bookings/mine");
+
+  if (result.ok && Array.isArray(result.data)) {
+    return result.data as TBooking[];
+  }
+
+  return [];
+}
+
+// Customer: delete one of their own pending bookings.
+export async function deleteBooking(id: string) {
+  return apiRequest(`/bookings/${id}`, {
+    method: "DELETE",
+  });
+}
+
+// Vendor: booking requests sent to this vendor.
+export async function getVendorBookings() {
+  return apiRequest("/bookings/vendor");
+}
+
+// Admin: every booking on the site.
+export async function getAllBookings() {
+  return apiRequest("/bookings");
+}
+
+// Vendor: accept or reject a pending request.
+export async function updateBookingStatus(id: string, status: string) {
+  return apiRequest(`/bookings/${id}/status`, {
+    method: "PATCH",
+    body: JSON.stringify({ status }),
   });
 }
 

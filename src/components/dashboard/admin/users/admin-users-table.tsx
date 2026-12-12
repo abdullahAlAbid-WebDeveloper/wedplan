@@ -13,7 +13,10 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { NativeSelect } from "@/components/ui/native-select";
+import {
+  NativeSelect,
+  NativeSelectOption,
+} from "@/components/ui/native-select";
 import {
   Table,
   TableBody,
@@ -23,7 +26,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { toast } from "@/components/ui/toast";
-import { apiRequest } from "@/lib/api";
+import { getAllUsers } from "@/lib/users";
 
 type User = {
   _id: string;
@@ -45,7 +48,7 @@ const AdminUsersTable = () => {
 
   useEffect(() => {
     async function loadUsers() {
-      const result = await apiRequest("/customers");
+      const result = await getAllUsers();
 
       if (!result.ok) {
         toast.add({
@@ -216,10 +219,12 @@ const AdminUsersTable = () => {
               value={role}
               onChange={(event) => setRole(event.target.value)}
             >
-              <option value="all">All roles</option>
-              <option value="customer">Customers</option>
-              <option value="vendor">Vendors</option>
-              <option value="admin">Admins</option>
+              <NativeSelectOption value="all">All roles</NativeSelectOption>
+              <NativeSelectOption value="customer">
+                Customers
+              </NativeSelectOption>
+              <NativeSelectOption value="vendor">Vendors</NativeSelectOption>
+              <NativeSelectOption value="admin">Admins</NativeSelectOption>
             </NativeSelect>
           </div>
 

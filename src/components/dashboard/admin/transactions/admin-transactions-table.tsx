@@ -12,7 +12,10 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { NativeSelect } from "@/components/ui/native-select";
+import {
+  NativeSelect,
+  NativeSelectOption,
+} from "@/components/ui/native-select";
 import {
   Table,
   TableBody,
@@ -22,37 +25,13 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { toast } from "@/components/ui/toast";
-import { apiRequest } from "@/lib/api";
+import {
+  formatAmount,
+  formatDate,
+  getPaymentStatusClass,
+} from "@/lib/format";
+import { getAllTransactions } from "@/lib/transactions";
 import { TTransaction } from "@/types";
-
-// "2026-12-01" -> "12/1/2026"
-function formatDate(value?: string) {
-  if (!value) {
-    return "—";
-  }
-
-  return new Date(value).toLocaleDateString();
-}
-
-// 9 + "usd" -> "$9.00"
-function formatAmount(amount: number, currency: string) {
-  const symbol = currency === "usd" ? "$" : `${currency.toUpperCase()} `;
-
-  return `${symbol}${Number(amount || 0).toFixed(2)}`;
-}
-
-// Color for each payment status.
-function getStatusClass(status: string) {
-  if (status === "success") {
-    return "bg-green-50 text-green-700";
-  }
-
-  if (status === "failed") {
-    return "bg-red-50 text-red-700";
-  }
-
-  return "bg-amber-50 text-amber-700";
-}
 
 const AdminTransactionsTable = () => {
   const [transactions, setTransactions] = useState<TTransaction[]>([]);
@@ -62,7 +41,7 @@ const AdminTransactionsTable = () => {
 
   useEffect(() => {
     async function loadTransactions() {
-      const result = await apiRequest("/transactions");
+      const result = await getAllTransactions();
 
       if (!result.ok) {
         toast.add({
@@ -147,7 +126,7 @@ const AdminTransactionsTable = () => {
         </TableCell>
 
         <TableCell>
-          <Badge className={getStatusClass(transaction.status)}>
+          <Badge className={getPaymentStatusClass(transaction.status)}>
             {transaction.status}
           </Badge>
         </TableCell>
@@ -198,10 +177,12 @@ const AdminTransactionsTable = () => {
               value={statusFilter}
               onChange={(event) => setStatusFilter(event.target.value)}
             >
-              <option value="all">All statuses</option>
-              <option value="success">Success</option>
-              <option value="pending">Pending</option>
-              <option value="failed">Failed</option>
+              <NativeSelectOption value="all">
+                All statuses
+              </NativeSelectOption>
+              <NativeSelectOption value="success">Success</NativeSelectOption>
+              <NativeSelectOption value="pending">Pending</NativeSelectOption>
+              <NativeSelectOption value="failed">Failed</NativeSelectOption>
             </NativeSelect>
           </div>
 

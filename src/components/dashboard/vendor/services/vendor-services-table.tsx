@@ -22,82 +22,26 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { toast } from "@/components/ui/toast";
-import { useSession } from "@/lib/auth-client";
-
-const API_URL =
-  process.env.NEXT_PUBLIC_SERVER_PORT || "http://localhost:5000";
-
-type Service = {
-  _id: string;
-  title: string;
-  category: string;
-  price: number;
-  location: string;
-  description: string;
-  status: string;
-  createdAt: string;
-  vendorId: string;
-};
-
-function getStatusClass(status: string) {
-  if (status === "approved") {
-    return "bg-green-50 text-green-700";
-  }
-
-  if (status === "rejected") {
-    return "bg-red-50 text-red-700";
-  }
-
-  return "bg-[#F6EDE6] text-[#8B2E3F]";
-}
+import { formatDate, getServiceStatusClass } from "@/lib/format";
+import { getVendorServices } from "@/lib/services";
+import { TService } from "@/types";
 
 const VendorServicesTable = () => {
-  const { data: session } = useSession();
-  const userId = session?.user?.id;
-
-  const [services, setServices] = useState<Service[]>([]);
+  const [services, setServices] = useState<TService[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     async function loadServices() {
-      if (!userId) {
-        setIsLoading(false);
-        return;
-      }
-
       setIsLoading(true);
 
-      try {
-        const response = await fetch(`${API_URL}/services`);
-
-        if (!response.ok) {
-          throw new Error();
-        }
-
-        const data: Service[] = await response.json();
-        const myServices: Service[] = [];
-
-        // Keep only the services that belong to this vendor.
-        for (const service of data) {
-          if (service.vendorId === userId) {
-            myServices.push(service);
-          }
-        }
-
-        setServices(myServices);
-      } catch {
-        toast.add({
-          title: "Something went wrong",
-          description: "Could not load your services.",
-          type: "error",
-        });
-      }
+      const data = await getVendorServices();
+      setServices(data);
 
       setIsLoading(false);
     }
 
     loadServices();
-  }, [userId]);
+  }, []);
 
   function renderRows() {
     if (isLoading) {
@@ -144,9 +88,6 @@ const VendorServicesTable = () => {
 
     return services.map((service) => {
       const status = service.status || "pending";
-      const createdDate = service.createdAt
-        ? new Date(service.createdAt).toLocaleDateString()
-        : "—";
 
       return (
         <TableRow key={service._id}>
@@ -164,10 +105,10 @@ const VendorServicesTable = () => {
           <TableCell>{service.location}</TableCell>
 
           <TableCell>
-            <Badge className={getStatusClass(status)}>{status}</Badge>
+            <Badge className={getServiceStatusClass(status)}>{status}</Badge>
           </TableCell>
 
-          <TableCell>{createdDate}</TableCell>
+          <TableCell>{formatDate(service.createdAt)}</TableCell>
         </TableRow>
       );
     });

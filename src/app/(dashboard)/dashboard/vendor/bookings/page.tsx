@@ -1,11 +1,7 @@
-import React from 'react';
+import VendorBookingsTable from "@/components/dashboard/vendor/bookings/vendor-bookings-table";
 
-const page = () => {
-    return (
-        <div>
-            
-        </div>
-    );
+const VendorBookingsPage = () => {
+  return <VendorBookingsTable />;
 };
 
-export default page;
+export default VendorBookingsPage;

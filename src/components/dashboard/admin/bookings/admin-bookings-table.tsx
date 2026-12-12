@@ -12,7 +12,10 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { NativeSelect } from "@/components/ui/native-select";
+import {
+  NativeSelect,
+  NativeSelectOption,
+} from "@/components/ui/native-select";
 import {
   Table,
   TableBody,
@@ -22,34 +25,9 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { toast } from "@/components/ui/toast";
-import { apiRequest } from "@/lib/api";
+import { getAllBookings } from "@/lib/bookings";
+import { formatDate, getBookingStatusClass } from "@/lib/format";
 import { TBooking } from "@/types";
-
-// "2026-12-01" -> "12/1/2026"
-function formatDate(value?: string) {
-  if (!value) {
-    return "—";
-  }
-
-  return new Date(value).toLocaleDateString();
-}
-
-// Color for each booking status.
-function getStatusClass(status: string) {
-  if (status === "accepted") {
-    return "bg-green-50 text-green-700";
-  }
-
-  if (status === "rejected") {
-    return "bg-red-50 text-red-700";
-  }
-
-  if (status === "cancelled") {
-    return "bg-gray-100 text-gray-600";
-  }
-
-  return "bg-amber-50 text-amber-700";
-}
 
 const AdminBookingsTable = () => {
   const [bookings, setBookings] = useState<TBooking[]>([]);
@@ -59,7 +37,7 @@ const AdminBookingsTable = () => {
 
   useEffect(() => {
     async function loadBookings() {
-      const result = await apiRequest("/bookings");
+      const result = await getAllBookings();
 
       if (!result.ok) {
         toast.add({
@@ -153,7 +131,7 @@ const AdminBookingsTable = () => {
         </TableCell>
 
         <TableCell>
-          <Badge className={getStatusClass(booking.status)}>
+          <Badge className={getBookingStatusClass(booking.status)}>
             {booking.status}
           </Badge>
         </TableCell>
@@ -204,11 +182,15 @@ const AdminBookingsTable = () => {
               value={statusFilter}
               onChange={(event) => setStatusFilter(event.target.value)}
             >
-              <option value="all">All statuses</option>
-              <option value="pending">Pending</option>
-              <option value="accepted">Accepted</option>
-              <option value="rejected">Rejected</option>
-              <option value="cancelled">Cancelled</option>
+              <NativeSelectOption value="all">
+                All statuses
+              </NativeSelectOption>
+              <NativeSelectOption value="pending">Pending</NativeSelectOption>
+              <NativeSelectOption value="accepted">Accepted</NativeSelectOption>
+              <NativeSelectOption value="rejected">Rejected</NativeSelectOption>
+              <NativeSelectOption value="cancelled">
+                Cancelled
+              </NativeSelectOption>
             </NativeSelect>
           </div>
 

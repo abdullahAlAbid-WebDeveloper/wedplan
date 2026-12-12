@@ -26,10 +26,8 @@ import { Separator } from "@/components/ui/separator";
 import BookingForm from "@/components/public/services/booking-form";
 import { toast } from "@/components/ui/toast";
 import { useSession } from "@/lib/auth-client";
+import { getServiceById } from "@/lib/services";
 import { TService } from "@/types";
-
-const API_URL =
-  process.env.NEXT_PUBLIC_SERVER_PORT || "http://localhost:5000";
 
 const ServiceDetails = () => {
   // Read the service id from the URL: /services/[id]
@@ -49,14 +47,8 @@ const ServiceDetails = () => {
   useEffect(() => {
     async function loadService() {
       try {
-        const response = await fetch(`${API_URL}/services/${id}`);
-
-        if (!response.ok) {
-          setService(null);
-        } else {
-          const data: TService = await response.json();
-          setService(data);
-        }
+        const data = await getServiceById(id);
+        setService(data);
       } catch {
         toast.add({
           title: "Could not load service",
@@ -126,6 +118,46 @@ const ServiceDetails = () => {
     ? new Date(service.createdAt).toLocaleDateString()
     : "Not available";
 
+  // The small account box under the price.
+  let accountBox;
+
+  if (isPending) {
+    accountBox = (
+      <p className="flex items-center gap-2 text-sm text-[#7A6A62]">
+        <Loader2 className="size-4 animate-spin" />
+        Loading your account...
+      </p>
+    );
+  } else if (user) {
+    accountBox = (
+      <div className="flex items-center gap-3 rounded-xl border border-[#EADFD3] bg-white p-3">
+        {user.image ? (
+          <div
+            className="size-10 shrink-0 rounded-full bg-cover bg-center"
+            style={{ backgroundImage: `url(${user.image})` }}
+          />
+        ) : (
+          <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#F6EDE6]">
+            <User className="size-5 text-[#8B2E3F]" />
+          </div>
+        )}
+
+        <div className="min-w-0">
+          <p className="truncate text-sm font-medium text-[#3F3330]">
+            {user.name}
+          </p>
+          <p className="truncate text-xs text-[#7A6A62]">{user.email}</p>
+        </div>
+      </div>
+    );
+  } else {
+    accountBox = (
+      <p className="text-sm text-[#7A6A62]">
+        Please sign in to book this service.
+      </p>
+    );
+  }
+
   return (
     <main className="bg-[#FFFBF7]">
       <div className="mx-auto max-w-6xl px-4 py-10">
@@ -170,38 +202,7 @@ const ServiceDetails = () => {
             </div>
 
             {/* Logged in user info, taken from useSession */}
-            {isPending ? (
-              <p className="flex items-center gap-2 text-sm text-[#7A6A62]">
-                <Loader2 className="size-4 animate-spin" />
-                Loading your account...
-              </p>
-            ) : user ? (
-              <div className="flex items-center gap-3 rounded-xl border border-[#EADFD3] bg-white p-3">
-                {user.image ? (
-                  <div
-                    className="size-10 shrink-0 rounded-full bg-cover bg-center"
-                    style={{ backgroundImage: `url(${user.image})` }}
-                  />
-                ) : (
-                  <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#F6EDE6]">
-                    <User className="size-5 text-[#8B2E3F]" />
-                  </div>
-                )}
-
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-medium text-[#3F3330]">
-                    {user.name}
-                  </p>
-                  <p className="truncate text-xs text-[#7A6A62]">
-                    {user.email}
-                  </p>
-                </div>
-              </div>
-            ) : (
-              <p className="text-sm text-[#7A6A62]">
-                Please sign in to book this service.
-              </p>
-            )}
+            {accountBox}
 
             <Button
               className="h-11 rounded-full bg-[#8B2E3F] px-6 text-white hover:bg-[#742535]"
