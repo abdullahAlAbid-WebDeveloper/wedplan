@@ -42,6 +42,8 @@ const ServiceDetails = () => {
   const [service, setService] = useState<TService | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isBookingOpen, setIsBookingOpen] = useState(false);
+  // Which image is shown in the gallery. 0 is the first image.
+  const [activeImage, setActiveImage] = useState(0);
 
   // Load the service when the page opens.
   useEffect(() => {
@@ -49,6 +51,7 @@ const ServiceDetails = () => {
       try {
         const data = await getServiceById(id);
         setService(data);
+        setActiveImage(0);
       } catch {
         toast.add({
           title: "Could not load service",
@@ -63,6 +66,35 @@ const ServiceDetails = () => {
     loadService();
   }, [id]);
 
+  // Returns why this user is not allowed to book. Empty text means "allowed".
+  function getBookingBlockReason() {
+    if (!service) {
+      return "This service is not available.";
+    }
+
+    // Only approved and available services can be booked.
+    if (service.status !== "approved" || service.isAvailable === false) {
+      return "This service is not available for booking right now.";
+    }
+
+    // Not logged in: allowed, because clicking Book Now sends them to sign in.
+    if (!user) {
+      return "";
+    }
+
+    // Admins cannot send customer booking requests.
+    if (user.role === "admin") {
+      return "Admin accounts cannot send booking requests.";
+    }
+
+    // A vendor cannot book their own service.
+    if (user.role === "vendor" && service.vendorId === user.id) {
+      return "This is your own service, so you cannot book it.";
+    }
+
+    return "";
+  }
+
   // Runs when the customer clicks "Book Now".
   function handleBookNow() {
     // Still loading the session, so wait.
@@ -76,8 +108,19 @@ const ServiceDetails = () => {
       return;
     }
 
-    // Open the form. The server checks the free booking limit when the
-    // customer submits it.
+    // The user is not allowed to book this service.
+    const blockReason = getBookingBlockReason();
+
+    if (blockReason !== "") {
+      toast.add({
+        title: "Cannot book this service",
+        description: blockReason,
+        type: "error",
+      });
+      return;
+    }
+
+    // Open the form. The server checks the booking rules again on submit.
     setIsBookingOpen(true);
   }
 
@@ -117,6 +160,17 @@ const ServiceDetails = () => {
   const createdDate = service.createdAt
     ? new Date(service.createdAt).toLocaleDateString()
     : "Not available";
+
+  // Use the images array when it exists, otherwise fall back to the single image.
+  const galleryImages =
+    service.images && service.images.length > 0
+      ? service.images
+      : service.image
+        ? [service.image]
+        : [];
+
+  // Empty text means the user can book this service.
+  const bookingBlockReason = getBookingBlockReason();
 
   // The small account box under the price.
   let accountBox;
@@ -170,17 +224,43 @@ const ServiceDetails = () => {
         </Link>
 
         <div className="mt-6 grid gap-8 lg:grid-cols-2">
-          {/* Service image */}
-          {service.image ? (
-            <div
-              className="h-80 w-full rounded-2xl bg-cover bg-center lg:h-full"
-              style={{ backgroundImage: `url(${service.image})` }}
-            />
-          ) : (
-            <div className="flex h-80 w-full items-center justify-center rounded-2xl bg-[#F6EDE6] lg:h-full">
-              <Store className="size-16 text-[#8B2E3F]" />
-            </div>
-          )}
+          {/* Service images */}
+          <div className="space-y-3">
+            {galleryImages.length > 0 ? (
+              <>
+                {/* Big image */}
+                <div
+                  className="h-80 w-full rounded-2xl bg-cover bg-center lg:h-120"
+                  style={{
+                    backgroundImage: `url(${galleryImages[activeImage]})`,
+                  }}
+                />
+
+                {/* Small thumbnails, only if there is more than one image */}
+                {galleryImages.length > 1 && (
+                  <div className="flex gap-3 overflow-x-auto pb-1">
+                    {galleryImages.map((image, index) => (
+                      <button
+                        key={image + index}
+                        type="button"
+                        onClick={() => setActiveImage(index)}
+                        className={
+                          index === activeImage
+                            ? "size-20 shrink-0 rounded-lg border-2 border-[#8B2E3F] bg-cover bg-center"
+                            : "size-20 shrink-0 rounded-lg border-2 border-transparent bg-cover bg-center opacity-70 hover:opacity-100"
+                        }
+                        style={{ backgroundImage: `url(${image})` }}
+                      />
+                    ))}
+                  </div>
+                )}
+              </>
+            ) : (
+              <div className="flex h-80 w-full items-center justify-center rounded-2xl bg-[#F6EDE6] lg:h-120">
+                <Store className="size-16 text-[#8B2E3F]" />
+              </div>
+            )}
+          </div>
 
           {/* Service information */}
           <div className="space-y-5">
@@ -207,11 +287,18 @@ const ServiceDetails = () => {
             <Button
               className="h-11 rounded-full bg-[#8B2E3F] px-6 text-white hover:bg-[#742535]"
               onClick={handleBookNow}
-              disabled={isPending}
+              disabled={isPending || bookingBlockReason !== ""}
             >
               <CalendarCheck />
               Book Now
             </Button>
+
+            {/* Tell the user why the Book Now button is disabled */}
+            {bookingBlockReason !== "" && (
+              <p className="rounded-lg border border-[#EADFD3] bg-[#F6EDE6] px-3 py-2 text-sm text-[#7A6A62]">
+                {bookingBlockReason}
+              </p>
+            )}
 
             {/* Booking form */}
             <BookingForm

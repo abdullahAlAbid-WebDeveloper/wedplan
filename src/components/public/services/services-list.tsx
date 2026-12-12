@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   Loader2,
   PlusCircle,
@@ -23,16 +24,50 @@ import { useSession } from "@/lib/auth-client";
 import { getPublicServices } from "@/lib/services";
 import { TService } from "@/types";
 
-const ServicesList = () => {
+const ServicesListContent = () => {
   const { data: session } = useSession();
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+
   const [services, setServices] = useState<TService[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
-  // These states keep the search/filter values ready for filtering.
-  const [searchText, setSearchText] = useState("");
-  const [category, setCategory] = useState("");
-  const [location, setLocation] = useState("");
-  const [sortBy, setSortBy] = useState("");
+  // Read the current filter values from the URL params.
+  // Example: /services?search=photo&category=Photography&location=Dhaka&sort=low
+  const [searchText, setSearchText] = useState(
+    searchParams.get("search") ?? "",
+  );
+  const [category, setCategory] = useState(searchParams.get("category") ?? "");
+  const [location, setLocation] = useState(searchParams.get("location") ?? "");
+  const [sortBy, setSortBy] = useState(searchParams.get("sort") ?? "");
+
+  // Whenever a filter changes, write the new values back into the URL params.
+  // This keeps the page shareable and lets links like /services?category=Photography work.
+  useEffect(() => {
+    const params = new URLSearchParams();
+
+    if (searchText.trim() !== "") {
+      params.set("search", searchText);
+    }
+
+    if (category !== "") {
+      params.set("category", category);
+    }
+
+    if (location.trim() !== "") {
+      params.set("location", location);
+    }
+
+    if (sortBy !== "") {
+      params.set("sort", sortBy);
+    }
+
+    const query = params.toString();
+    router.replace(query === "" ? pathname : `${pathname}?${query}`, {
+      scroll: false,
+    });
+  }, [searchText, category, location, sortBy, pathname, router]);
 
   // Apply the search, category, location and price sorting.
   const visibleServices = services
@@ -151,6 +186,9 @@ const ServicesList = () => {
               <NativeSelectOption value="Music">
                 Wedding Music
               </NativeSelectOption>
+              <NativeSelectOption value="Fashion">
+                Wedding Fashion
+              </NativeSelectOption>
               <NativeSelectOption value="Other">
                 Other Services
               </NativeSelectOption>
@@ -246,6 +284,23 @@ const ServicesList = () => {
         )}
       </section>
     </main>
+  );
+};
+
+// Reading the URL params with useSearchParams needs a Suspense boundary,
+// so we wrap the services list one time here and both pages can reuse it.
+const ServicesList = () => {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex items-center justify-center gap-2 py-20 text-[#7A6A62]">
+          <Loader2 className="size-5 animate-spin" />
+          Loading services...
+        </div>
+      }
+    >
+      <ServicesListContent />
+    </Suspense>
   );
 };
 

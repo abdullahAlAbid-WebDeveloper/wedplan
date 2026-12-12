@@ -8,7 +8,7 @@ import {
   Loader2,
   MapPin,
   Store,
-  Trash2,
+  X,
 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
@@ -22,7 +22,7 @@ import {
 } from "@/components/ui/card";
 import { toast } from "@/components/ui/toast";
 import BookingDetailsDialog from "@/components/dashboard/customer/bookings/booking-details-dialog";
-import { deleteBooking, getMyBookings } from "@/lib/bookings";
+import { cancelBooking, getMyBookings } from "@/lib/bookings";
 import { formatDate, getBookingStatusClass } from "@/lib/format";
 import { TBooking } from "@/types";
 
@@ -33,8 +33,8 @@ const CustomerBookings = () => {
   // The booking shown inside the "View details" dialog.
   const [selectedBooking, setSelectedBooking] = useState<TBooking | null>(null);
 
-  // The booking that is being deleted right now.
-  const [deletingId, setDeletingId] = useState("");
+  // The booking that is being cancelled right now.
+  const [cancellingId, setCancellingId] = useState("");
 
   async function loadBookings() {
     setIsLoading(true);
@@ -50,34 +50,36 @@ const CustomerBookings = () => {
     loadBookings();
   }, []);
 
-  async function handleDelete(booking: TBooking) {
-    setDeletingId(booking._id);
+  async function handleCancel(booking: TBooking) {
+    setCancellingId(booking._id);
 
-    const result = await deleteBooking(booking._id);
+    const result = await cancelBooking(booking._id);
 
     if (!result.ok) {
       toast.add({
-        title: "Could not delete booking",
+        title: "Could not cancel booking",
         description: result.data?.message || "Please try again.",
         type: "error",
       });
-      setDeletingId("");
+      setCancellingId("");
       return;
     }
 
-    // The server deleted it, so remove it from the list on the screen.
+    // The server changed the status to "cancelled", so update the list here too.
     setBookings((oldBookings) =>
-      oldBookings.filter((item) => item._id !== booking._id),
+      oldBookings.map((item) =>
+        item._id === booking._id ? { ...item, status: "cancelled" } : item,
+      ),
     );
     setSelectedBooking(null);
 
     toast.add({
-      title: "Booking deleted",
-      description: "Your booking request has been deleted.",
+      title: "Booking cancelled",
+      description: "Your booking request has been cancelled.",
       type: "success",
     });
 
-    setDeletingId("");
+    setCancellingId("");
   }
 
   if (isLoading) {
@@ -127,7 +129,7 @@ const CustomerBookings = () => {
         <div className="grid gap-4 md:grid-cols-2">
           {bookings.map((booking) => {
             const isPending = booking.status === "pending";
-            const isDeleting = deletingId === booking._id;
+            const isCancelling = cancellingId === booking._id;
 
             return (
               <Card
@@ -194,15 +196,15 @@ const CustomerBookings = () => {
                     <Button
                       variant="destructive"
                       className="h-9 w-full flex-1"
-                      onClick={() => handleDelete(booking)}
-                      disabled={isDeleting}
+                      onClick={() => handleCancel(booking)}
+                      disabled={isCancelling}
                     >
-                      {isDeleting ? (
+                      {isCancelling ? (
                         <Loader2 className="size-4 animate-spin" />
                       ) : (
-                        <Trash2 className="size-4" />
+                        <X className="size-4" />
                       )}
-                      {isDeleting ? "Deleting..." : "Delete"}
+                      {isCancelling ? "Cancelling..." : "Cancel"}
                     </Button>
                   ) : null}
                 </CardFooter>
@@ -215,9 +217,11 @@ const CustomerBookings = () => {
       {/* Booking details dialog */}
       <BookingDetailsDialog
         booking={selectedBooking}
-        isDeleting={Boolean(selectedBooking) && deletingId === selectedBooking?._id}
+        isCancelling={
+          Boolean(selectedBooking) && cancellingId === selectedBooking?._id
+        }
         onClose={() => setSelectedBooking(null)}
-        onDelete={handleDelete}
+        onCancel={handleCancel}
       />
     </div>
   );

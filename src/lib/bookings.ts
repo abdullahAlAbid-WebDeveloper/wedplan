@@ -25,10 +25,10 @@ export async function getMyBookings(): Promise<TBooking[]> {
   return [];
 }
 
-// Customer: delete one of their own pending bookings.
-export async function deleteBooking(id: string) {
-  return apiRequest(`/bookings/${id}`, {
-    method: "DELETE",
+// Customer: cancel one of their own pending bookings.
+export async function cancelBooking(id: string) {
+  return apiRequest(`/bookings/${id}/cancel`, {
+    method: "PATCH",
   });
 }
 

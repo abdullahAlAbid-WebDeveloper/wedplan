@@ -1,6 +1,6 @@
 "use client";
 
-import { Loader2, MessageSquare, Trash2 } from "lucide-react";
+import { Loader2, MessageSquare, X } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -17,17 +17,17 @@ import { TBooking } from "@/types";
 
 type BookingDetailsDialogProps = {
   booking: TBooking | null;
-  isDeleting: boolean;
+  isCancelling: boolean;
   onClose: () => void;
-  onDelete: (booking: TBooking) => void;
+  onCancel: (booking: TBooking) => void;
 };
 
 // The "View Details" popup used on the customer bookings page.
 const BookingDetailsDialog = ({
   booking,
-  isDeleting,
+  isCancelling,
   onClose,
-  onDelete,
+  onCancel,
 }: BookingDetailsDialogProps) => {
   return (
     <Dialog
@@ -101,15 +101,15 @@ const BookingDetailsDialog = ({
               {booking.status === "pending" ? (
                 <Button
                   variant="destructive"
-                  onClick={() => onDelete(booking)}
-                  disabled={isDeleting}
+                  onClick={() => onCancel(booking)}
+                  disabled={isCancelling}
                 >
-                  {isDeleting ? (
+                  {isCancelling ? (
                     <Loader2 className="size-4 animate-spin" />
                   ) : (
-                    <Trash2 className="size-4" />
+                    <X className="size-4" />
                   )}
-                  Delete Booking
+                  Cancel Booking
                 </Button>
               ) : null}
             </DialogFooter>

@@ -55,6 +55,7 @@ export type TService = {
   location: string;
   description: string;
   image?: string;
+  images?: string[];
   status: string;
   isAvailable?: boolean;
   createdAt: string;
