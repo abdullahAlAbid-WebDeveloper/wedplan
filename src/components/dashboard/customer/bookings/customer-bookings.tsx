@@ -36,17 +36,27 @@ const CustomerBookings = () => {
   // The booking that is being cancelled right now.
   const [cancellingId, setCancellingId] = useState("");
 
-  async function loadBookings() {
-    setIsLoading(true);
-
-    const data = await getMyBookings();
-    setBookings(data);
-
-    setIsLoading(false);
-  }
-
   // Load the customer's bookings when the page opens.
   useEffect(() => {
+    async function loadBookings() {
+      setIsLoading(true);
+
+      const result = await getMyBookings();
+
+      if (!result.ok) {
+        toast.add({
+          title: "Could not load bookings",
+          description: result.data?.message || "Please try again.",
+          type: "error",
+        });
+        setIsLoading(false);
+        return;
+      }
+
+      setBookings(Array.isArray(result.data) ? result.data : []);
+      setIsLoading(false);
+    }
+
     loadBookings();
   }, []);
 

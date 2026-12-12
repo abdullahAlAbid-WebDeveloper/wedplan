@@ -31,14 +31,8 @@ export async function getServiceById(id: string): Promise<TService | null> {
 }
 
 // Vendor: the logged in vendor's own services.
-export async function getVendorServices(): Promise<TService[]> {
-  const result = await apiRequest("/services/mine");
-
-  if (result.ok && Array.isArray(result.data)) {
-    return result.data as TService[];
-  }
-
-  return [];
+export async function getVendorServices() {
+  return apiRequest("/services/mine");
 }
 
 // Vendor: submit a new service to the server.

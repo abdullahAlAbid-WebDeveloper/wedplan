@@ -1,5 +1,4 @@
 import { apiRequest } from "@/lib/api";
-import { TBooking } from "@/types";
 
 // Customer: send a booking request.
 export async function createBooking(payload: {
@@ -15,14 +14,8 @@ export async function createBooking(payload: {
 }
 
 // Customer: the logged in customer's own bookings.
-export async function getMyBookings(): Promise<TBooking[]> {
-  const result = await apiRequest("/bookings/mine");
-
-  if (result.ok && Array.isArray(result.data)) {
-    return result.data as TBooking[];
-  }
-
-  return [];
+export async function getMyBookings() {
+  return apiRequest("/bookings/mine");
 }
 
 // Customer: cancel one of their own pending bookings.

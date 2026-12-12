@@ -47,9 +47,19 @@ const VendorServicesTable = () => {
     async function loadServices() {
       setIsLoading(true);
 
-      const data = await getVendorServices();
-      setServices(data);
+      const result = await getVendorServices();
 
+      if (!result.ok) {
+        toast.add({
+          title: "Could not load services",
+          description: result.data?.message || "Please try again.",
+          type: "error",
+        });
+        setIsLoading(false);
+        return;
+      }
+
+      setServices(Array.isArray(result.data) ? result.data : []);
       setIsLoading(false);
     }
 
