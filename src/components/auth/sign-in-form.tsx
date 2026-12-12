@@ -18,6 +18,7 @@ import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { toast } from "@/components/ui/toast";
 import { signIn } from "@/lib/auth-client";
+import { getDashboardPath } from "@/lib/roles";
 
 const SignInForm = () => {
   const router = useRouter();
@@ -29,7 +30,7 @@ const SignInForm = () => {
     const email = String(formData.get("email") ?? "");
     const password = String(formData.get("password") ?? "");
 
-    const { error } = await signIn.email({
+    const { data, error } = await signIn.email({
       email,
       password,
       rememberMe: true,
@@ -47,7 +48,9 @@ const SignInForm = () => {
     toast.add({
       title: `Hello ${email}, you logged in successfully`,
     });
-    router.push("/");
+
+    // Admins, vendors and customers each land on their own dashboard.
+    router.push(getDashboardPath(data?.user?.role));
     router.refresh();
   }
 

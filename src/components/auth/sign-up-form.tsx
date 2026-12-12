@@ -20,6 +20,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Separator } from "@/components/ui/separator";
 import { toast } from "@/components/ui/toast";
 import { signUp } from "@/lib/auth-client";
+import { getDashboardPath } from "@/lib/roles";
 import { uploadImage } from "@/lib/upload";
 import { cn } from "@/lib/utils";
 
@@ -54,6 +55,34 @@ const SignUpForm = () => {
     const email = String(formData.get("email") ?? "");
     const password = String(formData.get("password") ?? "");
 
+    // Password rules: 6+ characters, one uppercase, one lowercase.
+    if (password.length < 6) {
+      toast.add({
+        title: "Password is too short",
+        description: "Use at least 6 characters.",
+        type: "error",
+      });
+      return;
+    }
+
+    if (!/[A-Z]/.test(password)) {
+      toast.add({
+        title: "Password needs an uppercase letter",
+        description: "Add at least one letter like A, B or C.",
+        type: "error",
+      });
+      return;
+    }
+
+    if (!/[a-z]/.test(password)) {
+      toast.add({
+        title: "Password needs a lowercase letter",
+        description: "Add at least one letter like a, b or c.",
+        type: "error",
+      });
+      return;
+    }
+
     setIsSubmitting(true);
 
     try {
@@ -64,7 +93,7 @@ const SignUpForm = () => {
         imageUrl = await uploadImage(image);
       }
 
-      const { error } = await signUp.email({
+      const { data, error } = await signUp.email({
         name,
         email,
         password,
@@ -86,7 +115,9 @@ const SignUpForm = () => {
       toast.add({
         title: `Hello ${name}, your account created successfully`,
       });
-      router.push("/");
+
+      // New customers and vendors go straight to their own dashboard.
+      router.push(getDashboardPath(data?.user?.role));
       router.refresh();
     } catch (uploadError) {
       toast.add({

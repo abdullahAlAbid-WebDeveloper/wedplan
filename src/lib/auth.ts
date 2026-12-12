@@ -6,7 +6,9 @@ import { jwt } from "better-auth/plugins";
 // This file controls sign up, sign in and sessions.
 // Better Auth saves its own data in MongoDB (user, session, account, jwks).
 const client = new MongoClient(process.env.MONGODB_URI as string);
-const db = client.db("wedplan");
+
+// Exported so the dashboard guard can read isBlocked from the same collection.
+export const db = client.db("wedplan");
 
 export const auth = betterAuth({
   database: mongodbAdapter(db, {
@@ -26,6 +28,22 @@ export const auth = betterAuth({
 
   emailAndPassword: {
     enabled: true,
+  },
+
+  // Public sign up can only create customers and vendors.
+  // Even if someone sends role: "admin", it is stored as "customer".
+  databaseHooks: {
+    user: {
+      create: {
+        before: async (user) => {
+          if (user.role !== "vendor") {
+            return { data: { ...user, role: "customer" } };
+          }
+
+          return { data: user };
+        },
+      },
+    },
   },
 
   socialProviders: {},

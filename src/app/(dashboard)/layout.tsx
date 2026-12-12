@@ -1,6 +1,8 @@
 import React, { Suspense } from "react";
 import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 
+import BlockedAccount from "@/components/auth/blocked-account";
 import DashboardSidebar from "@/components/dashboard/shared/dashboardSideber";
 import {
   SidebarInset,
@@ -8,6 +10,7 @@ import {
   SidebarTrigger,
 } from "@/components/ui/sidebar";
 import { auth } from "@/lib/auth";
+import { getSessionUser } from "@/lib/session";
 
 async function SidebarWithUser() {
   const session = await auth.api.getSession({ headers: await headers() });
@@ -33,7 +36,19 @@ async function SidebarWithUser() {
   return <DashboardSidebar user={user} />;
 }
 
-const DashBoardLayout = ({ children }: { children: React.ReactNode }) => {
+const DashBoardLayout = async ({ children }: { children: React.ReactNode }) => {
+  // Nobody can open a dashboard page without signing in.
+  const user = await getSessionUser();
+
+  if (!user) {
+    redirect("/sign-in");
+  }
+
+  // Blocked users see a message instead of the dashboard.
+  if (user.isBlocked) {
+    return <BlockedAccount />;
+  }
+
   return (
     <SidebarProvider>
       <Suspense fallback={<DashboardSidebar />}>
