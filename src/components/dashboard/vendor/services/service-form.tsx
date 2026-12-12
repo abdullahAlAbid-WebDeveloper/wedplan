@@ -31,6 +31,7 @@ const categories = [
   "Decoration",
   "Music",
   "Makeup",
+  "Fashion",
   "Other",
 ];
 
@@ -76,6 +77,19 @@ const ServiceForm = () => {
       };
 
       const result = await createService(service);
+
+      // Free vendors can publish only 3 services. Send them to the upgrade page.
+      if (result.data?.code === "PREMIUM_REQUIRED") {
+        toast.add({
+          title: "Premium required",
+          description: result.data?.message,
+          type: "warning",
+        });
+
+        setIsSaving(false);
+        router.push("/dashboard/vendor/premium");
+        return;
+      }
 
       if (!result.ok) {
         throw new Error(

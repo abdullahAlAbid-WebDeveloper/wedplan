@@ -1,10 +1,18 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Loader2, Search, Users } from "lucide-react";
+import {
+  Ban,
+  CheckCircle2,
+  Eye,
+  Loader2,
+  Search,
+  Users,
+} from "lucide-react";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -26,25 +34,26 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { toast } from "@/components/ui/toast";
-import { getAllUsers } from "@/lib/users";
-
-type User = {
-  _id: string;
-  name: string;
-  email: string;
-  image?: string;
-  role?: string;
-  isBlocked?: boolean;
-  businessName?: string;
-  subscriptionPlan?: string;
-  createdAt?: string;
-};
+import UserDetailsDialog, {
+  TAdminUser,
+} from "@/components/dashboard/admin/users/user-details-dialog";
+import { useSession } from "@/lib/auth-client";
+import { getAllUsers, updateUserBlocked } from "@/lib/users";
 
 const AdminUsersTable = () => {
-  const [users, setUsers] = useState<User[]>([]);
+  const { data: session } = useSession();
+  const myId = session?.user?.id;
+
+  const [users, setUsers] = useState<TAdminUser[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [role, setRole] = useState("all");
+
+  // The user shown in the details dialog.
+  const [selectedUser, setSelectedUser] = useState<TAdminUser | null>(null);
+
+  // The user being blocked or unblocked right now.
+  const [updatingId, setUpdatingId] = useState("");
 
   useEffect(() => {
     async function loadUsers() {
@@ -60,7 +69,7 @@ const AdminUsersTable = () => {
         return;
       }
 
-      setUsers(result.data?.data || []);
+      setUsers(Array.isArray(result.data) ? result.data : []);
 
       setIsLoading(false);
     }
@@ -82,6 +91,40 @@ const AdminUsersTable = () => {
     return matchesSearch && matchesRole;
   });
 
+  // Ask the backend to block or unblock one user.
+  async function handleBlocked(user: TAdminUser, isBlocked: boolean) {
+    setUpdatingId(user._id);
+
+    const result = await updateUserBlocked(user._id, isBlocked);
+
+    if (!result.ok) {
+      toast.add({
+        title: "Could not update this user",
+        description: result.data?.message || "Please try again.",
+        type: "error",
+      });
+      setUpdatingId("");
+      return;
+    }
+
+    // Update the row on this page without reloading.
+    setUsers((oldUsers) =>
+      oldUsers.map((item) =>
+        item._id === user._id ? { ...item, isBlocked } : item,
+      ),
+    );
+
+    toast.add({
+      title: isBlocked ? "User blocked" : "User unblocked",
+      description: isBlocked
+        ? "This user can no longer use protected features."
+        : "This user can use WedPlan again.",
+      type: "success",
+    });
+
+    setUpdatingId("");
+  }
+
   function getRoleClass(userRole: string) {
     if (userRole === "admin") {
       return "bg-red-50 text-red-700";
@@ -102,7 +145,7 @@ const AdminUsersTable = () => {
     if (isLoading) {
       return (
         <TableRow>
-          <TableCell colSpan={5} className="h-32 text-center">
+          <TableCell colSpan={6} className="h-32 text-center">
             <span className="inline-flex items-center gap-2 text-[#7A6A62]">
               <Loader2 className="size-4 animate-spin" />
               Loading users...
@@ -115,7 +158,7 @@ const AdminUsersTable = () => {
     if (filteredUsers.length === 0) {
       return (
         <TableRow>
-          <TableCell colSpan={5} className="h-40 text-center">
+          <TableCell colSpan={6} className="h-40 text-center">
             <div className="flex flex-col items-center gap-2">
               <div className="flex size-12 items-center justify-center rounded-full bg-[#F6EDE6]">
                 <Users className="size-5 text-[#8B2E3F]" />
@@ -135,6 +178,7 @@ const AdminUsersTable = () => {
       const joinedDate = user.createdAt
         ? new Date(user.createdAt).toLocaleDateString()
         : "—";
+      const isWorking = updatingId === user._id;
 
       return (
         <TableRow key={user._id}>
@@ -175,6 +219,41 @@ const AdminUsersTable = () => {
           </TableCell>
 
           <TableCell className="text-[#5C4F49]">{joinedDate}</TableCell>
+
+          <TableCell>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                size="sm"
+                variant="outline"
+                className="rounded-full border-[#EADFD3] text-[#3F3330]"
+                onClick={() => setSelectedUser(user)}
+              >
+                <Eye className="size-4" />
+                View
+              </Button>
+
+              <Button
+                size="sm"
+                variant={user.isBlocked ? "outline" : "destructive"}
+                className={
+                  user.isBlocked
+                    ? "rounded-full border-[#EADFD3] text-green-700"
+                    : "rounded-full"
+                }
+                disabled={isWorking || user._id === myId}
+                onClick={() => handleBlocked(user, !user.isBlocked)}
+              >
+                {isWorking ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : user.isBlocked ? (
+                  <CheckCircle2 className="size-4" />
+                ) : (
+                  <Ban className="size-4" />
+                )}
+                {user.isBlocked ? "Unblock" : "Block"}
+              </Button>
+            </div>
+          </TableCell>
         </TableRow>
       );
     });
@@ -197,7 +276,8 @@ const AdminUsersTable = () => {
         <CardHeader>
           <CardTitle className="text-[#3F3330]">All users</CardTitle>
           <CardDescription>
-            Search by name or email and filter by role.
+            Search by name or email, filter by role, and block users when
+            needed.
           </CardDescription>
         </CardHeader>
 
@@ -229,7 +309,7 @@ const AdminUsersTable = () => {
           </div>
 
           {/* Users table */}
-          <div className="rounded-xl border border-[#EADFD3]">
+          <div className="overflow-x-auto rounded-xl border border-[#EADFD3]">
             <Table className="[&_td]:px-3 [&_th]:px-3">
               <TableHeader>
                 <TableRow className="bg-[#FFFBF7] hover:bg-[#FFFBF7]">
@@ -238,6 +318,7 @@ const AdminUsersTable = () => {
                   <TableHead className="text-[#7A6A62]">Business</TableHead>
                   <TableHead className="text-[#7A6A62]">Status</TableHead>
                   <TableHead className="text-[#7A6A62]">Joined</TableHead>
+                  <TableHead className="text-[#7A6A62]">Actions</TableHead>
                 </TableRow>
               </TableHeader>
 
@@ -246,6 +327,12 @@ const AdminUsersTable = () => {
           </div>
         </CardContent>
       </Card>
+
+      {/* User details dialog */}
+      <UserDetailsDialog
+        user={selectedUser}
+        onClose={() => setSelectedUser(null)}
+      />
     </div>
   );
 };

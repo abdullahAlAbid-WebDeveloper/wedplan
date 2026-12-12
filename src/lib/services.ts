@@ -61,6 +61,42 @@ export async function getAdminServices() {
   return apiRequest("/services/admin/all");
 }
 
+// Vendor: update one of my own services.
+export async function updateService(
+  id: string,
+  service: {
+    title: string;
+    category: string;
+    price: number;
+    location: string;
+    description: string;
+    image: string;
+  },
+) {
+  return apiRequest(`/services/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify(service),
+  });
+}
+
+// Vendor: show or hide one of my own services.
+export async function updateServiceAvailability(
+  id: string,
+  isAvailable: boolean,
+) {
+  return apiRequest(`/services/${id}/availability`, {
+    method: "PATCH",
+    body: JSON.stringify({ isAvailable }),
+  });
+}
+
+// Vendor: delete one of my own services.
+export async function deleteService(id: string) {
+  return apiRequest(`/services/${id}`, {
+    method: "DELETE",
+  });
+}
+
 // Admin: approve or reject one service.
 export async function updateServiceStatus(id: string, status: string) {
   return apiRequest(`/services/${id}/status`, {

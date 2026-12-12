@@ -1,7 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Check, Loader2, Search, ShieldCheck, Store, X } from "lucide-react";
+import {
+  Check,
+  Loader2,
+  Search,
+  ShieldCheck,
+  Store,
+  Trash2,
+  X,
+} from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -26,6 +34,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { toast } from "@/components/ui/toast";
+import DeleteServiceDialog from "@/components/dashboard/shared/delete-service-dialog";
 import { getServiceStatusClass } from "@/lib/format";
 import { getAdminServices, updateServiceStatus } from "@/lib/services";
 import { TService } from "@/types";
@@ -36,6 +45,9 @@ const AdminServicesTable = () => {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [processingId, setProcessingId] = useState("");
+
+  // The service shown in the delete dialog.
+  const [deletingService, setDeletingService] = useState<TService | null>(null);
 
   useEffect(() => {
     async function loadServices() {
@@ -190,6 +202,17 @@ const AdminServicesTable = () => {
                 <X />
                 Reject
               </Button>
+
+              <Button
+                size="sm"
+                variant="destructive"
+                disabled={isWorking}
+                onClick={() => setDeletingService(service)}
+                className="rounded-full"
+              >
+                <Trash2 />
+                Delete
+              </Button>
             </div>
           </TableCell>
         </TableRow>
@@ -264,6 +287,23 @@ const AdminServicesTable = () => {
           </div>
         </CardContent>
       </Card>
+
+      {/* Delete dialog (admin can delete any service) */}
+      <DeleteServiceDialog
+        service={deletingService}
+        open={deletingService !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setDeletingService(null);
+          }
+        }}
+        onDeleted={(id) => {
+          setServices((oldServices) =>
+            oldServices.filter((service) => service._id !== id),
+          );
+          setDeletingService(null);
+        }}
+      />
     </div>
   );
 };

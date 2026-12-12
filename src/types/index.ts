@@ -38,6 +38,7 @@ export type TBooking = {
 export type TTransaction = {
   _id: string;
   vendorId?: string | null;
+  vendorName?: string;
   vendorEmail?: string;
   plan: string;
   amount: number;

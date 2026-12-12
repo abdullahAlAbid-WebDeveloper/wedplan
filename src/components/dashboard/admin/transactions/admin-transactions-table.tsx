@@ -110,15 +110,15 @@ const AdminTransactionsTable = () => {
       <TableRow key={transaction._id}>
         <TableCell>
           <p className="font-medium text-[#3F3330]">
-            {transaction.vendorEmail || "WedPlan Vendor"}
+            {transaction.vendorName || transaction.vendorEmail || "WedPlan Vendor"}
           </p>
           <p className="max-w-[180px] truncate text-xs text-[#7A6A62]">
-            {transaction.stripeSessionId || "No Stripe session"}
+            {transaction.vendorEmail || transaction.stripeSessionId || "No Stripe session"}
           </p>
         </TableCell>
 
         <TableCell className="capitalize text-[#5C4F49]">
-          {transaction.plan}
+          {transaction.plan.split("-").join(" ")}
         </TableCell>
 
         <TableCell className="font-medium text-[#3F3330]">
