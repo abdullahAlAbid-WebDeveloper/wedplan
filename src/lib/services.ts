@@ -43,6 +43,7 @@ export async function createService(service: {
   location: string;
   description: string;
   image: string;
+  images: string[];
 }) {
   return apiRequest("/services", {
     method: "POST",
@@ -65,6 +66,7 @@ export async function updateService(
     location: string;
     description: string;
     image: string;
+    images?: string[];
   },
 ) {
   return apiRequest(`/services/${id}`, {

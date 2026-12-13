@@ -58,16 +58,31 @@ const EditServiceDialog = ({
 
     const form = event.currentTarget;
     const formData = new FormData(form);
-    const imageFile = formData.get("image") as File | null;
+
+    const imageFiles = formData
+      .getAll("images")
+      .filter((item) => item instanceof File && item.size > 0) as File[];
 
     setIsSaving(true);
 
     try {
-      // Keep the old image unless the vendor picks a new one.
-      let imageUrl = service.image || "";
+      // Keep the old images unless the vendor picks new ones.
+      let images =
+        Array.isArray(service.images) && service.images.length > 0
+          ? service.images
+          : service.image
+            ? [service.image]
+            : [];
 
-      if (imageFile && imageFile.size > 0) {
-        imageUrl = await uploadImage(imageFile);
+      if (imageFiles.length > 0) {
+        const uploadedImages: string[] = [];
+
+        for (const file of imageFiles) {
+          const url = await uploadImage(file);
+          uploadedImages.push(url);
+        }
+
+        images = uploadedImages;
       }
 
       const result = await updateService(service._id, {
@@ -76,7 +91,8 @@ const EditServiceDialog = ({
         price: Number(formData.get("price") || 0),
         location: String(formData.get("location") || ""),
         description: String(formData.get("description") || ""),
-        image: imageUrl,
+        image: images[0] || "",
+        images,
       });
 
       if (!result.ok) {
@@ -202,9 +218,11 @@ const EditServiceDialog = ({
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="edit-image" className="text-[#3F3330]">
-                Service Image{" "}
-                <span className="text-[#7A6A62]">(leave empty to keep it)</span>
+              <Label htmlFor="edit-images" className="text-[#3F3330]">
+                Service Images{" "}
+                <span className="text-[#7A6A62]">
+                  (choose new ones, or leave empty to keep them)
+                </span>
               </Label>
 
               {service.image ? (
@@ -215,10 +233,11 @@ const EditServiceDialog = ({
               ) : null}
 
               <Input
-                id="edit-image"
-                name="image"
+                id="edit-images"
+                name="images"
                 type="file"
                 accept="image/*"
+                multiple
                 className="h-10 border-[#EADFD3] bg-white file:text-[#3F3330]"
               />
             </div>

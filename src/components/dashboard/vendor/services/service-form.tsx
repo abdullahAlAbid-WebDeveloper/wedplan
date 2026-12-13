@@ -54,16 +54,21 @@ const ServiceForm = () => {
 
     const form = event.currentTarget;
     const formData = new FormData(form);
-    const imageFile = formData.get("image") as File | null;
+
+    // Vendors can pick one or more images.
+    const imageFiles = formData
+      .getAll("images")
+      .filter((item) => item instanceof File && item.size > 0) as File[];
 
     setIsSaving(true);
 
     try {
-      // Upload the service image to ImgBB first.
-      let imageUrl = "";
+      // Upload every chosen image to ImgBB first.
+      const images: string[] = [];
 
-      if (imageFile && imageFile.size > 0) {
-        imageUrl = await uploadImage(imageFile);
+      for (const file of imageFiles) {
+        const url = await uploadImage(file);
+        images.push(url);
       }
 
       // The vendor id, name and status are added by the server.
@@ -73,7 +78,8 @@ const ServiceForm = () => {
         price: Number(formData.get("price") || 0),
         location: String(formData.get("location") || ""),
         description: String(formData.get("description") || ""),
-        image: imageUrl,
+        image: images[0] || "",
+        images,
       };
 
       const result = await createService(service);
@@ -221,18 +227,20 @@ const ServiceForm = () => {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="image" className="text-[#3F3330]">
-                Service Image <span className="text-[#7A6A62]">(optional)</span>
+              <Label htmlFor="images" className="text-[#3F3330]">
+                Service Images <span className="text-[#7A6A62]">(optional)</span>
               </Label>
               <Input
-                id="image"
-                name="image"
+                id="images"
+                name="images"
                 type="file"
                 accept="image/*"
+                multiple
                 className="h-10 border-[#EADFD3] file:text-[#3F3330]"
               />
               <p className="text-xs text-[#7A6A62]">
-                The image is uploaded to ImgBB. Maximum size 2MB.
+                You can choose more than one image. They are uploaded to ImgBB,
+                maximum 2MB each. The first image is used as the cover.
               </p>
             </div>
 
