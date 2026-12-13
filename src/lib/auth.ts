@@ -5,7 +5,22 @@ import { jwt } from "better-auth/plugins";
 
 // This file controls sign up, sign in and sessions.
 // Better Auth saves its own data in MongoDB (user, session, account, jwks).
-const client = new MongoClient(process.env.MONGODB_URI as string);
+
+// On Vercel a file can be loaded again inside a new function sandbox.
+// Keeping the connection promise on globalThis means the whole server reuses
+// ONE connection, instead of opening a new one and hitting
+// "MongoTopologyClosedError: Topology is closed".
+const globalForMongo = globalThis as typeof globalThis & {
+  mongoClientPromise?: Promise<MongoClient>;
+};
+
+if (!globalForMongo.mongoClientPromise) {
+  const newClient = new MongoClient(process.env.MONGODB_URI as string);
+  globalForMongo.mongoClientPromise = newClient.connect();
+}
+
+// Wait until MongoDB is really connected before Better Auth starts using it.
+const client = await globalForMongo.mongoClientPromise;
 
 // Exported so the dashboard guard can read isBlocked from the same collection.
 export const db = client.db("wedplan");
