@@ -13,6 +13,13 @@ export const db = client.db("wedplan");
 export const auth = betterAuth({
   baseURL: process.env.BETTER_AUTH_URL,
 
+  // These sites are allowed to start a sign in / sign up request.
+  // Example in .env: TRUSTED_ORIGINS=http://localhost:3000,https://your-app.vercel.app
+  trustedOrigins: (process.env.TRUSTED_ORIGINS || "")
+    .split(",")
+    .map((origin) => origin.trim())
+    .filter((origin) => origin !== ""),
+
   database: mongodbAdapter(db, {
     client,
   }),

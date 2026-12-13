@@ -1,4 +1,4 @@
-# WedPlan — Wedding Planning Platform (Client)
+<!-- # WedPlan — Wedding Planning Platform (Client)
 
 WedPlan is a role-based wedding planning platform where couples can discover trusted wedding
 vendors and request bookings, vendors can publish and manage their services, and admins can
@@ -204,4 +204,4 @@ db.user.updateOne({ email: "you@example.com" }, { $set: { role: "admin" } })
 - Blocked users receive `403` from the API.
 - Premium is activated only after a verified Stripe payment — the frontend success redirect is
   never trusted.
-- Service images and profile images are uploaded to ImgBB; the API key stays on the server.
+- Service images and profile images are uploaded to ImgBB; the API key stays on the server. -->
