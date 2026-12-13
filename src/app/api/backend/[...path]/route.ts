@@ -2,16 +2,15 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { auth } from "@/lib/auth";
 
-// The Express server URL.
-const API_URL =
-  process.env.NEXT_PUBLIC_SERVER_PORT || "http://localhost:5000";
+// The Express server URL comes from .env (NEXT_SERVER_PORT).
+const API_URL = process.env.NEXT_SERVER_PORT;
 
 type RouteProps = {
   params: Promise<{ path: string[] }>;
 };
 
 // Every protected browser call goes through this file.
-// Example: /api/backend/users/me -> http://localhost:5000/users/me
+// Example: /api/backend/users/me -> <server url>/users/me
 async function handleRequest(request: NextRequest, { params }: RouteProps) {
   const { path } = await params;
 

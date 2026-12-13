@@ -59,7 +59,7 @@ No test script/suite. Windows/PowerShell shell.
 - Tailwind **v4 CSS-first**: config lives in `src/app/globals.css`; no `tailwind.config.*`.
 - `components.json`: shadcn style `base-nova`, RSC on, neutral base, lucide icons, `ui` alias `@/components/ui`. Add components with `npx shadcn@latest add <name>`.
 - `next.config.ts` enables `cacheComponents`, `partialPrefetching`, `reactCompiler`, and Turbopack CSS loading — use newer conventions (e.g. `LayoutProps<"/">` in `layout.tsx`), not older Next patterns.
-- The public API base URL is read from `process.env.NEXT_PUBLIC_SERVER_PORT` with fallback `http://localhost:5000`.
+- The Express API base URL is read from `process.env.NEXT_SERVER_PORT` (server-side only, used by the `/api/backend/[…path]` proxy).
 - Theme colors used in the UI: text `#3F3330`, muted text `#7A6A62`, brand `#8B2E3F`, hover `#742535`, soft background `#F6EDE6`, border `#EADFD3`, page background `#FFFBF7`.
 
 ## Assignment 9 — authoritative requirements

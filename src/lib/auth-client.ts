@@ -5,9 +5,7 @@ import type { auth } from "@/lib/auth"; // Import the auth instance as a type
 export const authClient = createAuthClient({
     /** The base URL of the server (optional if you're using the same domain) */
     baseURL: process.env.BETTER_AUTH_URL,
-      plugins: [inferAdditionalFields<typeof auth>() , jwtClient()],
-
-})
-
+    plugins: [inferAdditionalFields<typeof auth>(), jwtClient()],
+});
 
 export const { signIn, signUp, useSession } = authClient

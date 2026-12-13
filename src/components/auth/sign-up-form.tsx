@@ -19,6 +19,7 @@ import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Separator } from "@/components/ui/separator";
 import { toast } from "@/components/ui/toast";
+import GoogleSignInButton from "@/components/auth/google-sign-in-button";
 import { signUp } from "@/lib/auth-client";
 import { getDashboardPath } from "@/lib/roles";
 import { uploadImage } from "@/lib/upload";
@@ -253,13 +254,11 @@ const SignUpForm = () => {
           <Separator className="flex-1 bg-[#EADFD3]" />
         </div>
 
-        <Button
-          type="button"
-          variant="outline"
-          className="h-10 w-full border-[#EADFD3] text-[#3F3330] hover:bg-[#F6EDE6]"
-        >
-          Continue with Google
-        </Button>
+        <GoogleSignInButton />
+        <p className="mt-2 text-center text-xs text-[#7A6A62]">
+          Google sign up creates a Customer account. Choose Vendor above and
+          sign up with email if you offer wedding services.
+        </p>
       </CardContent>
 
       <CardFooter className="justify-center">

@@ -119,8 +119,8 @@ BETTER_AUTH_URL=http://localhost:3000
 # MongoDB (shared with the Express server)
 MONGODB_URI=your_mongodb_connection_string
 
-# Express API URL
-NEXT_PUBLIC_SERVER_PORT=http://localhost:5000
+# Express API URL (server-side only)
+NEXT_SERVER_PORT=http://localhost:5000
 
 # ImgBB (server-side only, used by /api/upload)
 IMGBB_API_KEY=your_imgbb_api_key
@@ -141,8 +141,8 @@ npm run lint     # eslint
 npx tsc --noEmit # type check
 ```
 
-The Express server should be running on the URL in `NEXT_PUBLIC_SERVER_PORT`
-(default `http://localhost:5000`).
+The Express server should be running on the URL in `NEXT_SERVER_PORT`
+(for example `http://localhost:5000` in development). This variable is required.
 
 ---
 

@@ -1,33 +1,27 @@
 import { apiRequest } from "@/lib/api";
 import { TService } from "@/types";
 
-const API_URL =
-  process.env.NEXT_PUBLIC_SERVER_PORT || "http://localhost:5000";
-
 // Public: only approved services, used by the Browse Services page.
+// It goes through the Next.js proxy, so the server URL stays private.
 export async function getPublicServices(): Promise<TService[]> {
-  const response = await fetch(`${API_URL}/services?status=approved`);
+  const result = await apiRequest("/services?status=approved");
 
-  if (!response.ok) {
+  if (!result.ok) {
     throw new Error("Could not load services.");
   }
 
-  const services: TService[] = await response.json();
-
-  return services;
+  return result.data as TService[];
 }
 
 // Public: one service for the details page. Returns null when not found.
 export async function getServiceById(id: string): Promise<TService | null> {
-  const response = await fetch(`${API_URL}/services/${id}`);
+  const result = await apiRequest(`/services/${id}`);
 
-  if (!response.ok) {
+  if (!result.ok) {
     return null;
   }
 
-  const service: TService = await response.json();
-
-  return service;
+  return result.data as TService;
 }
 
 // Vendor: the logged in vendor's own services.

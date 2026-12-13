@@ -17,6 +17,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { toast } from "@/components/ui/toast";
+import GoogleSignInButton from "@/components/auth/google-sign-in-button";
 import { signIn } from "@/lib/auth-client";
 import { getDashboardPath } from "@/lib/roles";
 
@@ -115,13 +116,7 @@ const SignInForm = () => {
           <Separator className="flex-1 bg-[#EADFD3]" />
         </div>
 
-        <Button
-          type="button"
-          variant="outline"
-          className="h-10 w-full border-[#EADFD3] text-[#3F3330] hover:bg-[#F6EDE6]"
-        >
-          Continue with Google
-        </Button>
+        <GoogleSignInButton />
       </CardContent>
 
       <CardFooter className="justify-center">
