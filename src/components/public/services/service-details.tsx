@@ -7,6 +7,7 @@ import {
   ArrowLeft,
   CalendarCheck,
   CalendarDays,
+  Crown,
   Loader2,
   Mail,
   MapPin,
@@ -326,9 +327,18 @@ const ServiceDetails = () => {
               </CardHeader>
 
               <CardContent className="space-y-2">
-                <p className="font-medium text-[#3F3330]">
-                  {service.vendorName || "WedPlan Vendor"}
-                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="font-medium text-[#3F3330]">
+                    {service.vendorName || "WedPlan Vendor"}
+                  </p>
+
+                  {service.vendorIsPremium ? (
+                    <Badge className="gap-1 bg-[#C9A24B] text-white hover:bg-[#C9A24B]">
+                      <Crown className="size-3" />
+                      Premium Vendor
+                    </Badge>
+                  ) : null}
+                </div>
 
                 {service.vendorEmail && (
                   <p className="flex items-center gap-2 text-sm text-[#7A6A62]">

@@ -63,6 +63,7 @@ export type TService = {
   vendorId: string;
   vendorName?: string;
   vendorEmail?: string;
+  vendorIsPremium?: boolean;
 };
 
 

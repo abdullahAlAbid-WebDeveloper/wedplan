@@ -136,7 +136,9 @@ const VendorOverview = () => {
                   <CardDescription>Current Subscription Plan</CardDescription>
                   <CardTitle className="flex items-center gap-2 text-2xl text-[#3F3330]">
                     {planName}
-                    <Badge variant="secondary">Active</Badge>
+                    <Badge variant="secondary">
+                      {planName === "Premium Plan" ? "Premium Vendor" : "Active"}
+                    </Badge>
                   </CardTitle>
                 </div>
                 <Crown className="size-9 text-[#C9A24B]" />
