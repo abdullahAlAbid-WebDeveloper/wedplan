@@ -7,7 +7,8 @@ moderate users, services and payments.
 This repository contains the **Next.js client**. The REST API lives in a separate Express
 server repository.
 
-- **Live site:** _add your deployed link here_
+- **Live site (client):** https://wedplan-teal.vercel.app
+- **Live API (server):** https://wedplan-server-rho-ten.vercel.app
 - **Client repository:** _add your GitHub link here_
 - **Server repository:** _add your GitHub link here_
 
