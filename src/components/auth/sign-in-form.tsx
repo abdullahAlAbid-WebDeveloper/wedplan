@@ -1,8 +1,10 @@
 "use client";
 
+import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { Loader2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -23,6 +25,7 @@ import { getDashboardPath } from "@/lib/roles";
 
 const SignInForm = () => {
   const router = useRouter();
+  const [isSigningIn, setIsSigningIn] = useState(false);
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -30,6 +33,8 @@ const SignInForm = () => {
     const formData = new FormData(event.currentTarget);
     const email = String(formData.get("email") ?? "");
     const password = String(formData.get("password") ?? "");
+
+    setIsSigningIn(true);
 
     const { data, error } = await signIn.email({
       email,
@@ -43,6 +48,7 @@ const SignInForm = () => {
         description: error.message ?? "Please check your email and password.",
         type: "error",
       });
+      setIsSigningIn(false);
       return;
     }
 
@@ -104,9 +110,13 @@ const SignInForm = () => {
 
           <Button
             type="submit"
+            disabled={isSigningIn}
             className="h-10 w-full rounded-full bg-[#8B2E3F] text-white hover:bg-[#742535]"
           >
-            Sign In
+            {isSigningIn ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : null}
+            {isSigningIn ? "Signing in..." : "Sign In"}
           </Button>
         </form>
 

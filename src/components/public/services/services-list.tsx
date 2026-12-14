@@ -25,13 +25,17 @@ import { getPublicServices } from "@/lib/services";
 import { TService } from "@/types";
 
 const ServicesListContent = () => {
-  const { data: session } = useSession();
+  const { data: session, isPending } = useSession();
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
   const [services, setServices] = useState<TService[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+
+  // Only visitors and vendors can add a service. Customers and admins cannot.
+  const canAddService =
+    !isPending && (!session?.user || session.user.role === "vendor");
 
   // Read the current filter values from the URL params.
   // Example: /services?search=photo&category=Photography&location=Dhaka&sort=low
@@ -136,13 +140,15 @@ const ServicesListContent = () => {
               </p>
             </div>
 
-            <Button
-              className="h-10 rounded-full bg-[#8B2E3F] text-white hover:bg-[#742535]"
-              render={<Link href="/dashboard/vendor/services/new" />}
-            >
-              <PlusCircle />
-              Add Your Service
-            </Button>
+            {canAddService ? (
+              <Button
+                className="h-10 rounded-full bg-[#8B2E3F] text-white hover:bg-[#742535]"
+                render={<Link href="/dashboard/vendor/services/new" />}
+              >
+                <PlusCircle />
+                Add Your Service
+              </Button>
+            ) : null}
           </div>
         </div>
       </section>
@@ -258,10 +264,12 @@ const ServicesListContent = () => {
             </p>
             <p className="text-sm text-[#7A6A62]">
               {services.length === 0
-                ? "Add your service and be the first vendor on WedPlan."
+                ? canAddService
+                  ? "Add your service and be the first vendor on WedPlan."
+                  : "Approved vendor services will appear here soon."
                 : "Try a different search, category or location."}
             </p>
-            {services.length === 0 ? (
+            {services.length === 0 && canAddService ? (
               <Button
                 className="rounded-full bg-[#8B2E3F] text-white hover:bg-[#742535]"
                 render={<Link href="/dashboard/vendor/services/new" />}

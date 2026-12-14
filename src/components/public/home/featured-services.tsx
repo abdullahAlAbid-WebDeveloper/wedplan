@@ -19,13 +19,9 @@ const FeaturedServices = () => {
   useEffect(() => {
     async function loadServices() {
       try {
+        // The server already sends only approved and active services.
         const data = await getPublicServices();
-        // Only show approved and active services, and only the first six.
-        const approved = data
-          .filter((service) => service.status === "approved")
-          .slice(0, 6);
-
-        setServices(approved);
+        setServices(data.slice(0, 6));
       } catch {
         setServices([]);
       }

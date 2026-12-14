@@ -52,6 +52,8 @@ export const auth = betterAuth({
 
   emailAndPassword: {
     enabled: true,
+    // Better Auth uses 8 by default. The assignment asks for 6.
+    minPasswordLength: 6,
   },
 
   // Public sign up can only create customers and vendors.

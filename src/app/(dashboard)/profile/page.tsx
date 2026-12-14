@@ -1,15 +1,20 @@
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
+import BlockedAccount from "@/components/auth/blocked-account";
 import ProfileSettings from "@/components/profile/profile-settings";
-import { auth } from "@/lib/auth";
+import { getSessionUser } from "@/lib/session";
 
 const ProfilePage = async () => {
   // /profile is a private page, so a visitor must sign in first.
-  const session = await auth.api.getSession({ headers: await headers() });
+  const user = await getSessionUser();
 
-  if (!session?.user) {
+  if (!user) {
     redirect("/sign-in");
+  }
+
+  // Blocked users cannot use protected features like profile settings.
+  if (user.isBlocked) {
+    return <BlockedAccount />;
   }
 
   return <ProfileSettings />;
